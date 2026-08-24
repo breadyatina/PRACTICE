@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ECHO — Every Card Has Origins{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand logo-container" href="{% url 'home' %}">
+                <div class="logo-icon">
+                    <div class="logo-card"></div>
+                    <div class="logo-glow"></div>
+                    <div class="logo-note">🎵</div>
+                    <div class="logo-corner"></div>
+                </div>
+                <span class="logo-text">ECHO</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+
+                {% if user.is_authenticated %}
+                <div class="navbar-nav mx-auto d-flex flex-column align-items-center">
+
+                    <!-- Первый ряд: баланс + Получить карту + Рулетка + Больше-Меньше + Коллекция -->
+                    <ul class="navbar-nav d-flex flex-row flex-wrap justify-content-center">
+                        <li class="nav-item">
+                            <span class="nav-link" style="display: flex; align-items: center; gap: 6px;">
+                                <i class="fas fa-music" style="color: #9b4dff;"></i>
+                                <span class="balance-amount" style="color: #ffd54f; font-weight: 700;">
+                                    {{ user.notes_balance }}
+                                </span>
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'get_card' %}">
+                                <i class="fas fa-plus-circle"></i> Получить карту
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'roulette' %}" style="display: flex; align-items: center; gap: 6px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 2v4"/>
+                                    <path d="M12 18v4"/>
+                                    <path d="M4.93 4.93l2.83 2.83"/>
+                                    <path d="M16.24 16.24l2.83 2.83"/>
+                                    <path d="M2 12h4"/>
+                                    <path d="M18 12h4"/>
+                                    <path d="M4.93 19.07l2.83-2.83"/>
+                                    <path d="M16.24 7.76l2.83-2.83"/>
+                                </svg>
+                                Рулетка
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'guess_game' %}">
+                                <i class="fas fa-dice"></i> Больше-Меньше
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'collection' %}">
+                                <i class="fas fa-layer-group"></i> Коллекция
+                            </a>
+                        </li>
+                    </ul>
+
+                    <!-- Второй ряд: Обмен + Магазин + Профиль + Выйти -->
+                    <ul class="navbar-nav d-flex flex-row flex-wrap justify-content-center">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'trade' %}">
+                                <i class="fas fa-exchange-alt"></i> Обмен
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'shop' %}">
+                                <i class="fas fa-store"></i> Магазин
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'profile' %}">
+                                <i class="fas fa-user"></i> {{ user.nickname|default:user.username }}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'logout' %}">
+                                <i class="fas fa-sign-out-alt"></i> Выйти
+                            </a>
+                        </li>
+                    </ul>
+
+                </div>
+                {% else %}
+                <!-- НЕАВТОРИЗОВАННЫЙ ПОЛЬЗОВАТЕЛЬ - КНОПКИ ПО ЦЕНТРУ -->
+                <div class="navbar-nav mx-auto d-flex flex-row flex-wrap justify-content-center" style="width: 100%;">
+                    <ul class="navbar-nav d-flex flex-row flex-wrap justify-content-center" style="width: auto; margin: 0 auto;">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">Войти</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'register' %}">Регистрация</a>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link about-link text-center" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">
+                            <i class="fas fa-info-circle"></i> Об игре
+                        </a>
+                    </li>
+                </ul>
+
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="py-4">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО "ОБ ИГРЕ" - ОБНОВЛЕННОЕ С ЦЕНТРИРОВАНИЕМ -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" style="display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+            <div class="modal-content about-modal" style="margin: 0 auto; width: 100%;">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title">
+                        <span class="modal-icon">🎵</span>
+                        Добро пожаловать в ECHO!
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="about-content">
+                        <p class="about-greeting">
+                            Хэй, любитель музыки! 👋
+                        </p>
+                        <p class="about-text">
+                            Твоему вниманию представляется сайт, на котором ты сможешь
+                            <span class="highlight">коллекционировать карточки релизов своих любимых артистов</span>.
+                        </p>
+                        <p class="about-text">
+                            Здесь каждая карточка — это уникальная история:
+                            <span class="highlight">артист</span>,
+                            <span class="highlight">название релиза</span> и
+                            <span class="highlight">уникальная картинка</span>,
+                            созданная специально для игры.
+                        </p>
+
+                        <div class="about-features">
+                            <!-- Получение карт -->
+                            <div class="feature-item">
+                                <span class="feature-icon">🃏</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Получай карты</span>
+                                    <span class="feature-desc">Каждые 2 часа ты можешь открыть новую карту. Жди или используй бонусные попытки, которые можно купить в магазине!</span>
+                                </div>
+                            </div>
+
+                            <!-- Рулетка -->
+                            <div class="feature-item">
+                                <span class="feature-icon">🎰</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Рулетка</span>
+                                    <span class="feature-desc">Крути рулетку раз в 24 часа и выигрывай ноты, дополнительные попытки или карты разных редкостей!</span>
+                                </div>
+                            </div>
+
+                            <!-- Коллекция -->
+                            <div class="feature-item">
+                                <span class="feature-icon">📚</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Собирай коллекцию</span>
+                                    <span class="feature-desc">Смотри все свои карты в удобной коллекции. Ищи по артистам и названиям. Каждая карта имеет свою редкость!</span>
+                                </div>
+                            </div>
+
+                            <!-- Обмен -->
+                            <div class="feature-item">
+                                <span class="feature-icon">🤝</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Обмен картами</span>
+                                    <span class="feature-desc">Меняйся картами с другими игроками. Создавай предложения, предлагай свои карты и находи ту самую, которой не хватает в коллекции!</span>
+                                </div>
+                            </div>
+
+                            <!-- Игра "Больше-Меньше" -->
+                            <div class="feature-item">
+                                <span class="feature-icon">🎲</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Игра "Больше-Меньше"</span>
+                                    <span class="feature-desc">Соревнуйся с другими игроками! Угадай, больше или меньше загаданное число, и выиграй ноты. Минимальная ставка — 10 нот.</span>
+                                </div>
+                            </div>
+
+                            <!-- Магазин -->
+                            <div class="feature-item">
+                                <span class="feature-icon">🛒</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Магазин</span>
+                                    <span class="feature-desc">За открытие карт ты получаешь <span class="highlight">ноты</span> — игровую валюту. Копи их и покупай эксклюзивные карты или бонусные попытки (10 попыток за 50 нот)!</span>
+                                </div>
+                            </div>
+
+                            <!-- Уведомления -->
+                            <div class="feature-item">
+                                <span class="feature-icon">🔔</span>
+                                <div class="feature-content">
+                                    <span class="feature-title">Мгновенные уведомления</span>
+                                    <span class="feature-desc">Получай уведомления об предложениях обмена, новой попытке получить карту, новой прокрутке рулетки и приглашениях в игру "Больше-Меньше" в реальном времени!</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="about-footer-text">
+                            <p class="mb-0">
+                                <span class="highlight">Каждая карта имеет своё происхождение</span> —
+                                ECHO (Every Card Has Origins).
+                                Собирай их все и стань легендой! 🔥
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                        <i class="fas fa-check"></i> Погнали!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3 mt-4">
+        <div class="container">
+            <small>© 2026 ECHO — Every Card Has Origins</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- WebSocket для уведомлений -->
+    {% if user.is_authenticated %}
+    <script>
+        (function() {
+            let socket = null;
+            let reconnectAttempts = 0;
+            const maxReconnectAttempts = 5;
+
+            let pendingTradeNotifications = [];
+            let shownTradeIds = new Set();
+
+            function loadPendingNotifications() {
+                try {
+                    const saved = localStorage.getItem('pendingTradeNotifications_{{ user.id }}');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        // Фильтруем уведомления с null или undefined trade_id
+                        pendingTradeNotifications = parsed.filter(n => {
+                            // Пропускаем уведомления с null/undefined trade_id
+                            if (!n.trade_id || n.trade_id === 'null' || n.trade_id === null || n.trade_id === undefined) {
+                                return false;
+                            }
+                            return !shownTradeIds.has(n.trade_id);
+                        });
+                        if (pendingTradeNotifications.length > 0) {
+                            pendingTradeNotifications.forEach(n => {
+                                showTradeNotification(n.data, false);
+                            });
+                        }
+                        // Сохраняем очищенный список
+                        savePendingNotifications();
+                    }
+                } catch (e) {
+                    console.log('Ошибка загрузки уведомлений:', e);
+                    // Если ошибка - очищаем localStorage
+                    localStorage.removeItem('pendingTradeNotifications_{{ user.id }}');
+                }
+            }
+
+            function savePendingNotifications() {
+                try {
+                    // Фильтруем перед сохранением
+                    const toSave = pendingTradeNotifications.filter(n => {
+                        return n.trade_id && n.trade_id !== 'null' && n.trade_id !== null && n.trade_id !== undefined && !shownTradeIds.has(n.trade_id);
+                    });
+                    localStorage.setItem('pendingTradeNotifications_{{ user.id }}', JSON.stringify(toSave));
+                } catch (e) {
+                    console.log('Ошибка сохранения уведомлений:', e);
+                }
+            }
+
+            function markGuessGameAsSeen(gameId) {
+                document.querySelectorAll('.guess-game-notification').forEach(el => {
+                    el.style.animation = 'slideOutRight 0.5s ease-in';
+                    setTimeout(() => {
+                        if (el.parentNode) el.remove();
+                    }, 500);
+                });
+            }
+
+            function connectWebSocket() {
+                const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+                const wsUrl = `${protocol}${window.location.host}/ws/trade/{{ user.id }}/`;
+
+                try {
+                    socket = new WebSocket(wsUrl);
+
+                    socket.onopen = function() {
+                        console.log('🔗 WebSocket подключен');
+                        reconnectAttempts = 0;
+                        loadPendingNotifications();
+                    };
+
+                    socket.onmessage = function(e) {
+                        const data = JSON.parse(e.data);
+
+                        if (data.type === 'new_trade' || data.type === 'trade_response' || data.type === 'trade_declined') {
+                            // Проверяем, что trade_id существует и не null
+                            if (data.trade_id && data.trade_id !== 'null' && data.trade_id !== null) {
+                                if (!shownTradeIds.has(data.trade_id)) {
+                                    pendingTradeNotifications.push({
+                                        trade_id: data.trade_id,
+                                        data: data
+                                    });
+                                    savePendingNotifications();
+                                    showTradeNotification(data);
+                                }
+                            } else {
+                                console.log('⚠️ Пропущено уведомление с null trade_id:', data);
+                            }
+                        } else if (data.type === 'guess_game_new') {
+                            showGuessGameNotification(data, '🎲');
+                        } else if (data.type === 'guess_game_declined') {
+                            showGuessGameNotification(data, '🎲 ');
+                        } else if (data.type === 'guess_game_result') {
+                            showGuessGameNotification(data, '🎲 ');
+                        }
+                    };
+
+                    socket.onclose = function() {
+                        console.log('🔌 WebSocket отключен');
+                        if (reconnectAttempts < maxReconnectAttempts) {
+                            reconnectAttempts++;
+                            setTimeout(connectWebSocket, 3000 * reconnectAttempts);
+                        }
+                    };
+
+                    socket.onerror = function(e) {
+                        console.error('❌ WebSocket ошибка:', e);
+                        socket.close();
+                    };
+                } catch (error) {
+                    console.error('❌ Ошибка создания WebSocket:', error);
+                }
+            }
+
+            function showGuessGameNotification(data, icon = '🎲') {
+                document.querySelectorAll('.guess-game-notification').forEach(el => el.remove());
+
+                let borderColor = 'rgba(108, 60, 224, 0.3)';
+                let showButton = true;
+                let buttonUrl = `/guess-game/${data.game_id}/`;
+
+                if (data.type === 'guess_game_declined') {
+                    borderColor = 'rgba(231, 76, 111, 0.3)';
+                    showButton = false;
+                } else if (data.type === 'guess_game_result') {
+                    if (data.message && data.message.includes('проиграли')) {
+                        borderColor = 'rgba(231, 76, 111, 0.3)';
+                    } else if (data.message && data.message.includes('выиграли')) {
+                        borderColor = 'rgba(0, 210, 160, 0.3)';
+                    } else {
+                        borderColor = 'rgba(255, 213, 79, 0.3)';
+                    }
+                    showButton = false;
+                }
+
+                let container = document.getElementById('notificationStack');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'notificationStack';
+                    container.style.cssText = `
+                        position: fixed;
+                        top: 80px;
+                        right: 20px;
+                        z-index: 9999;
+                        max-width: 400px;
+                        width: 100%;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                    `;
+                    document.body.appendChild(container);
+                }
+
+                const notification = document.createElement('div');
+                notification.className = 'guess-game-notification';
+                notification.style.cssText = `
+                    animation: slideInRight 0.5s ease-out;
+                    background: var(--gradient-card);
+                    border: 1px solid ${borderColor};
+                    border-radius: 12px;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+                    color: var(--text-primary);
+                    padding: 16px 20px;
+                    backdrop-filter: blur(10px);
+                    flex-shrink: 0;
+                `;
+
+                let buttonsHtml = '';
+                if (showButton) {
+                    buttonsHtml = `
+                        <div>
+                            <a href="${buttonUrl}" class="btn btn-sm btn-primary" style="
+                                font-size: 0.8rem;
+                                padding: 4px 14px;
+                                border-radius: 6px;
+                                text-decoration: none;
+                                display: inline-block;
+                                background: var(--gradient-accent);
+                                color: white;
+                                border: none;
+                                cursor: pointer;
+                            ">
+                                <i class="fas fa-eye"></i> Перейти
+                            </a>
+                        </div>
+                    `;
+                }
+
+                notification.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div style="flex: 1; display: flex; align-items: flex-start; gap: 10px;">
+                            <div style="font-size: 1.2rem; margin-top: 2px; color: #ffd54f;">
+                                <i class="fas fa-dice"></i>
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="margin-bottom: 10px; font-size: 1rem; line-height: 1.4;">
+                                    ${data.message}
+                                </div>
+                                ${buttonsHtml}
+                            </div>
+                        </div>
+                        <button type="button" style="
+                            background: none;
+                            border: none;
+                            color: var(--text-muted);
+                            font-size: 1.2rem;
+                            cursor: pointer;
+                            padding: 0 4px;
+                        " onclick="this.closest('.guess-game-notification').remove(); markGuessGameAsSeen(${data.game_id})">
+                            ✕
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(notification);
+
+                document.addEventListener('click', function(e) {
+                    const link = e.target.closest('a[href^="/guess-game/"]');
+                    if (link) {
+                        const href = link.getAttribute('href');
+                        const match = href.match(/\/guess-game\/(\d+)\//);
+                        if (match) {
+                            const gameId = parseInt(match[1]);
+                            markGuessGameAsSeen(gameId);
+                        }
+                    }
+                });
+
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.style.animation = 'slideOutRight 0.5s ease-in';
+                        setTimeout(() => {
+                            if (notification.parentNode) {
+                                notification.remove();
+                            }
+                        }, 500);
+                    }
+                }, 60000);
+            }
+
+            function markTradeAsSeen(tradeId) {
+                if (tradeId && tradeId !== 'null' && tradeId !== null) {
+                    shownTradeIds.add(tradeId);
+                    pendingTradeNotifications = pendingTradeNotifications.filter(n => n.trade_id !== tradeId);
+                    savePendingNotifications();
+                    console.log(`✅ Уведомление о трейде #${tradeId} отмечено как прочитанное`);
+                }
+            }
+
+            function showTradeNotification(data, addToStack = true) {
+                // Проверяем, что trade_id существует и не null
+                if (!data.trade_id || data.trade_id === 'null' || data.trade_id === null || data.trade_id === undefined) {
+                    console.log('⚠️ Пропущен показ уведомления с null trade_id');
+                    return;
+                }
+
+                let borderColor = 'rgba(108, 60, 224, 0.3)';
+                let icon = '';
+
+                if (data.type === 'new_trade') {
+                    icon = `<i class="fas fa-exchange-alt" style="color: #9b4dff;"></i>`;
+                    borderColor = 'rgba(108, 60, 224, 0.3)';
+                } else if (data.type === 'trade_response') {
+                    icon = `<i class="fas fa-exchange-alt" style="color: #00d2a0;"></i>`;
+                    borderColor = 'rgba(0, 184, 148, 0.3)';
+                } else if (data.type === 'trade_declined') {
+                    icon = `<i class="fas fa-exchange-alt" style="color: #ff6b8a;"></i>`;
+                    borderColor = 'rgba(231, 76, 111, 0.3)';
+                }
+
+                let container = document.getElementById('notificationStack');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'notificationStack';
+                    container.style.cssText = `
+                        position: fixed;
+                        top: 80px;
+                        right: 20px;
+                        z-index: 9999;
+                        max-width: 400px;
+                        width: 100%;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                    `;
+                    document.body.appendChild(container);
+                }
+
+                const notification = document.createElement('div');
+                notification.className = 'trade-notification';
+                notification.dataset.tradeId = data.trade_id;
+                notification.style.cssText = `
+                    animation: slideInRight 0.5s ease-out;
+                    background: var(--gradient-card);
+                    border: 1px solid ${borderColor};
+                    border-radius: 12px;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+                    color: var(--text-primary);
+                    padding: 16px 20px;
+                    backdrop-filter: blur(10px);
+                    flex-shrink: 0;
+                `;
+
+                notification.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div style="flex: 1; display: flex; align-items: flex-start; gap: 10px;">
+                            <div style="font-size: 1.2rem; margin-top: 2px;">${icon}</div>
+                            <div style="flex: 1;">
+                                <div style="margin-bottom: 10px; font-size: 1rem; line-height: 1.4;">
+                                    ${data.message}
+                                </div>
+                                <div>
+                                    <a href="/trade/${data.trade_id}/" class="btn btn-sm btn-primary" style="
+                                        font-size: 0.8rem;
+                                        padding: 4px 14px;
+                                        border-radius: 6px;
+                                        text-decoration: none;
+                                        display: inline-block;
+                                        background: var(--gradient-accent);
+                                        color: white;
+                                        border: none;
+                                        cursor: pointer;
+                                    ">
+                                        <i class="fas fa-eye"></i> Перейти
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" style="
+                            background: none;
+                            border: none;
+                            color: var(--text-muted);
+                            font-size: 1.2rem;
+                            cursor: pointer;
+                            padding: 0 4px;
+                        " onclick="removeTradeNotification(this, ${data.trade_id})">
+                            ✕
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(notification);
+
+                if (addToStack) {
+                    while (container.children.length > 5) {
+                        const first = container.firstChild;
+                        if (first) {
+                            const tradeId = first.dataset.tradeId;
+                            if (tradeId) {
+                                markTradeAsSeen(parseInt(tradeId));
+                            }
+                            first.remove();
+                        }
+                    }
+                }
+
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        const tradeId = notification.dataset.tradeId;
+                        notification.style.animation = 'slideOutRight 0.5s ease-in';
+                        setTimeout(() => {
+                            if (notification.parentNode) {
+                                notification.remove();
+                                if (tradeId) {
+                                    markTradeAsSeen(parseInt(tradeId));
+                                }
+                            }
+                        }, 500);
+                    }
+                }, 60000);
+            }
+
+            // Глобальная функция для удаления уведомления по крестику
+            window.removeTradeNotification = function(button, tradeId) {
+                const notification = button.closest('.trade-notification');
+                if (notification) {
+                    notification.style.animation = 'slideOutRight 0.5s ease-in';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 500);
+                }
+                if (tradeId) {
+                    markTradeAsSeen(parseInt(tradeId));
+                }
+            };
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideInRight {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0%); opacity: 1; }
+                }
+                @keyframes slideOutRight {
+                    from { transform: translateX(0%); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+
+            document.addEventListener('click', function(e) {
+                const link = e.target.closest('a[href^="/trade/"]');
+                if (link) {
+                    const href = link.getAttribute('href');
+                    const match = href.match(/\/trade\/(\d+)\//);
+                    if (match) {
+                        const tradeId = parseInt(match[1]);
+                        markTradeAsSeen(tradeId);
+                        document.querySelectorAll('.trade-notification').forEach(el => {
+                            const elTradeId = el.dataset.tradeId;
+                            if (elTradeId && parseInt(elTradeId) === tradeId) {
+                                el.style.animation = 'slideOutRight 0.5s ease-in';
+                                setTimeout(() => {
+                                    if (el.parentNode) el.remove();
+                                }, 500);
+                            }
+                        });
+                    }
+                }
+            });
+
+            // Очищаем localStorage от битых уведомлений при загрузке
+            try {
+                const saved = localStorage.getItem('pendingTradeNotifications_{{ user.id }}');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const valid = parsed.filter(n => n.trade_id && n.trade_id !== 'null' && n.trade_id !== null);
+                    if (valid.length !== parsed.length) {
+                        localStorage.setItem('pendingTradeNotifications_{{ user.id }}', JSON.stringify(valid));
+                    }
+                }
+            } catch (e) {
+                localStorage.removeItem('pendingTradeNotifications_{{ user.id }}');
+            }
+
+            if (document.readyState === 'complete') {
+                connectWebSocket();
+            } else {
+                document.addEventListener('DOMContentLoaded', connectWebSocket);
+            }
+        })();
+    </script>
+    {% endif %}
+
+    <!-- Уведомление о доступности получения карты -->
+    {% if user.is_authenticated %}
+    <script>
+        (function() {
+            let lastCanClaim = false;
+            let notificationShown = false;
+            let checkInterval = null;
+
+            function checkCardAvailability() {
+                fetch('/check-card/', {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Cache-Control': 'no-cache'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.can_claim && !lastCanClaim && !notificationShown) {
+                        showCardNotification();
+                        notificationShown = true;
+                    }
+                    if (!data.can_claim) {
+                        notificationShown = false;
+                    }
+                    lastCanClaim = data.can_claim;
+                })
+                .catch(error => {});
+            }
+
+            function showCardNotification() {
+                let container = document.getElementById('notificationStack');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'notificationStack';
+                    container.style.cssText = `
+                        position: fixed;
+                        top: 80px;
+                        right: 20px;
+                        z-index: 9999;
+                        max-width: 400px;
+                        width: 100%;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                    `;
+                    document.body.appendChild(container);
+                }
+
+                document.querySelectorAll('.card-notification').forEach(el => el.remove());
+
+                const notification = document.createElement('div');
+                notification.className = 'card-notification';
+                notification.style.cssText = `
+                    animation: slideInRight 0.5s ease-out;
+                    background: var(--gradient-card);
+                    border: 1px solid rgba(0, 210, 160, 0.3);
+                    border-radius: 12px;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+                    color: var(--text-primary);
+                    padding: 16px 20px;
+                    backdrop-filter: blur(10px);
+                    flex-shrink: 0;
+                `;
+
+                notification.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div style="flex: 1; display: flex; align-items: flex-start; gap: 10px;">
+                            <div style="font-size: 1.2rem; margin-top: 2px; color: #9b4dff;">
+                                <i class="fas fa-plus-circle"></i>
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="margin-bottom: 10px; font-size: 1rem; line-height: 1.4;">
+                                    Прошло 2 часа! Вы можете снова получить карту!
+                                </div>
+                                <div>
+                                    <a href="/get-card/" class="btn btn-sm btn-primary" style="
+                                        font-size: 0.8rem;
+                                        padding: 4px 14px;
+                                        border-radius: 6px;
+                                        text-decoration: none;
+                                        display: inline-block;
+                                        background: var(--gradient-accent);
+                                        color: white;
+                                        border: none;
+                                        cursor: pointer;
+                                    ">
+                                        <i class="fas fa-eye"></i> Перейти
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" style="
+                            background: none;
+                            border: none;
+                            color: var(--text-muted);
+                            font-size: 1.2rem;
+                            cursor: pointer;
+                            padding: 0 4px;
+                        " onclick="this.closest('.card-notification').remove()">
+                            ✕
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(notification);
+
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.style.animation = 'slideOutRight 0.5s ease-in';
+                        setTimeout(() => {
+                            if (notification.parentNode) {
+                                notification.remove();
+                            }
+                        }, 500);
+                    }
+                }, 60000);
+            }
+
+            setTimeout(function() {
+                checkCardAvailability();
+            }, 3000);
+
+            checkInterval = setInterval(checkCardAvailability, 30000);
+
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    checkCardAvailability();
+                }
+            });
+
+            window.addEventListener('beforeunload', function() {
+                if (checkInterval) {
+                    clearInterval(checkInterval);
+                }
+            });
+        })();
+    </script>
+    {% endif %}
+
+    <!-- Уведомление о доступности рулетки -->
+    {% if user.is_authenticated %}
+    <script>
+        (function() {
+            let lastCanSpin = false;
+            let rouletteNotificationShown = false;
+            let rouletteCheckInterval = null;
+
+            function checkRouletteAvailability() {
+                fetch('/check-roulette/', {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Cache-Control': 'no-cache'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.can_spin && !lastCanSpin && !rouletteNotificationShown) {
+                        showRouletteNotification();
+                        rouletteNotificationShown = true;
+                    }
+                    if (!data.can_spin) {
+                        rouletteNotificationShown = false;
+                    }
+                    lastCanSpin = data.can_spin;
+                })
+                .catch(error => {});
+            }
+
+            function showRouletteNotification() {
+                let container = document.getElementById('notificationStack');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'notificationStack';
+                    container.style.cssText = `
+                        position: fixed;
+                        top: 80px;
+                        right: 20px;
+                        z-index: 9999;
+                        max-width: 400px;
+                        width: 100%;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                    `;
+                    document.body.appendChild(container);
+                }
+
+                document.querySelectorAll('.roulette-notification').forEach(el => el.remove());
+
+                const notification = document.createElement('div');
+                notification.className = 'roulette-notification';
+                notification.style.cssText = `
+                    animation: slideInRight 0.5s ease-out;
+                    background: var(--gradient-card);
+                    border: 1px solid rgba(255, 213, 79, 0.3);
+                    border-radius: 12px;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+                    color: var(--text-primary);
+                    padding: 16px 20px;
+                    backdrop-filter: blur(10px);
+                    flex-shrink: 0;
+                `;
+
+                notification.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div style="flex: 1; display: flex; align-items: flex-start; gap: 10px;">
+                            <div style="font-size: 1.2rem; margin-top: 2px; color: #ffd54f;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 2v4"/>
+                                    <path d="M12 18v4"/>
+                                    <path d="M4.93 4.93l2.83 2.83"/>
+                                    <path d="M16.24 16.24l2.83 2.83"/>
+                                    <path d="M2 12h4"/>
+                                    <path d="M18 12h4"/>
+                                    <path d="M4.93 19.07l2.83-2.83"/>
+                                    <path d="M16.24 7.76l2.83-2.83"/>
+                                </svg>
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="margin-bottom: 10px; font-size: 1rem; line-height: 1.4;">
+                                    Прошло 24 часа! Рулетка снова доступна!
+                                </div>
+                                <div>
+                                    <a href="/roulette/" class="btn btn-sm btn-warning" style="
+                                        font-size: 0.8rem;
+                                        padding: 4px 14px;
+                                        border-radius: 6px;
+                                        text-decoration: none;
+                                        display: inline-block;
+                                        background: var(--gradient-warning);
+                                        color: #1a1a2e;
+                                        border: none;
+                                        cursor: pointer;
+                                    ">
+                                        <i class="fas fa-eye"></i> Перейти
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" style="
+                            background: none;
+                            border: none;
+                            color: var(--text-muted);
+                            font-size: 1.2rem;
+                            cursor: pointer;
+                            padding: 0 4px;
+                        " onclick="this.closest('.roulette-notification').remove()">
+                            ✕
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(notification);
+
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.style.animation = 'slideOutRight 0.5s ease-in';
+                        setTimeout(() => {
+                            if (notification.parentNode) {
+                                notification.remove();
+                            }
+                        }, 500);
+                    }
+                }, 60000);
+            }
+
+            setTimeout(function() {
+                checkRouletteAvailability();
+            }, 3000);
+
+            rouletteCheckInterval = setInterval(checkRouletteAvailability, 30000);
+
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    checkRouletteAvailability();
+                }
+            });
+
+            window.addEventListener('beforeunload', function() {
+                if (rouletteCheckInterval) {
+                    clearInterval(rouletteCheckInterval);
+                }
+            });
+        })();
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

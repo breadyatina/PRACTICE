@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Обмен карточками{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">🤝 Обмен карточками</h2>
+    
+    <!-- Статистика активных трейдов -->
+    <div class="card bg-secondary bg-opacity-25 mb-4">
+        <div class="card-body text-center">
+            <h5 class="mb-0">
+                <i class="fas fa-exchange-alt"></i>
+                Активных трейдов: <span class="fw-bold {% if total_active_offers >= max_offers %}text-danger{% else %}text-warning{% endif %}">{{ total_active_offers }}</span> / {{ max_offers }}
+            </h5>
+        </div>
+    </div>
+
+    <!-- Кнопка создания нового обмена на всю ширину -->
+    {% if can_create_offer %}
+        <div class="mb-4">
+            <a href="{% url 'create_trade' %}" class="btn btn-success btn-lg w-100">
+                <i class="fas fa-plus-circle"></i> Создать предложение обмена
+            </a>
+        </div>
+    {% else %}
+        <div class="mb-4">
+            <button class="btn btn-secondary btn-lg w-100" disabled style="opacity: 0.6; cursor: not-allowed;">
+                <i class="fas fa-ban"></i> Создать предложение обмена
+            </button>
+            <small class="text-danger d-block mt-1 text-center">
+                <i class="fas fa-exclamation-triangle"></i>
+                Достигнут лимит активных предложений ({{ max_offers }})
+            </small>
+        </div>
+    {% endif %}
+
+    <!-- Входящие предложения -->
+    {% if received_offers %}
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-inbox"></i> Входящие предложения
+                    <span class="badge bg-warning text-dark ms-2">{{ received_offers|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for offer in received_offers %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card {% if offer.status == 'pending' %}border-warning{% else %}border-info{% endif %}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title mb-1">
+                                                <i class="fas fa-user"></i>
+                                                {{ offer.sender.nickname|default:offer.sender.username }}
+                                                <i class="fas fa-arrow-right text-muted mx-1" style="font-size: 0.8rem;"></i>
+                                                {{ offer.receiver.nickname|default:offer.receiver.username }}
+                                            </h6>
+                                            <p class="card-text small text-muted">
+                                                <i class="fas fa-clock"></i> {{ offer.created_at|date:"d.m.Y H:i" }}
+                                            </p>
+                                            <span class="badge {% if offer.status == 'pending' %}bg-warning{% else %}bg-info{% endif %}">
+                                                {{ offer.get_status_display }}
+                                            </span>
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-copy"></i> {{ offer.cards.count }} карт
+                                            </span>
+                                        </div>
+                                        <a href="{% url 'trade_detail' offer.id %}" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-eye"></i> Просмотр
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Исходящие предложения -->
+    {% if sent_offers %}
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-paper-plane"></i> Отправленные предложения
+                    <span class="badge bg-warning text-dark ms-2">{{ sent_offers|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for offer in sent_offers %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-warning">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title mb-1">
+                                                <i class="fas fa-user"></i>
+                                                {{ offer.sender.nickname|default:offer.sender.username }}
+                                                <i class="fas fa-arrow-right text-muted mx-1" style="font-size: 0.8rem;"></i>
+                                                {{ offer.receiver.nickname|default:offer.receiver.username }}
+                                            </h6>
+                                            <p class="card-text small text-muted">
+                                                <i class="fas fa-clock"></i> {{ offer.created_at|date:"d.m.Y H:i" }}
+                                            </p>
+                                            <span class="badge bg-warning">
+                                                {{ offer.get_status_display }}
+                                            </span>
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-copy"></i> {{ offer.cards.count }} карт
+                                            </span>
+                                        </div>
+                                        <a href="{% url 'trade_detail' offer.id %}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i> Просмотр
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Если нет предложений -->
+    {% if not received_offers and not sent_offers %}
+        <div class="alert alert-info text-center py-5">
+            <i class="fas fa-exchange-alt fa-3x mb-3 d-block"></i>
+            <h4>Нет активных предложений обмена</h4>
+            <p class="mb-0">Создайте новое предложение с помощью кнопки выше</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

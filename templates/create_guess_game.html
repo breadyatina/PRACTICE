@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Создать игру — Больше-меньше{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">🎲 Создать игру "Больше-Меньше"</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="opponent" class="form-label">Логин противника</label>
+                            <input type="text" class="form-control" id="opponent" name="opponent"
+                                   placeholder="Введите точный логин игрока" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bet" class="form-label">Ставка</label>
+                            <input type="number" class="form-control" id="bet" name="bet"
+                                   placeholder="Введите количество нот, которое хотите поставить"
+                                   min="10" required>
+                            <small class="text-muted">Минимальная ставка — 10 нот</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="hidden_number" class="form-label">Загаданное число (1-100)</label>
+                            <input type="number" class="form-control" id="hidden_number" name="hidden_number"
+                                   placeholder="Введите число от 1 до 100"
+                                   min="1" max="100" required>
+                            {% if error_hidden %}
+                                <small class="text-danger">Число должно быть от 1 до 100</small>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="displayed_number" class="form-label">Показывающееся число (2-99)</label>
+                            <input type="number" class="form-control" id="displayed_number" name="displayed_number"
+                                   placeholder="Введите число от 2 до 99"
+                                   min="2" max="99" required>
+                            <small class="text-muted">Данное число увидит противник, оно обязательно должно отличаться от загаданного</small>
+                            {% if error_displayed %}
+                                <small class="text-danger">Число должно быть от 2 до 99</small>
+                            {% endif %}
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Как это работает:</strong>
+                            <ol class="mb-0 mt-1">
+                                <li>Вы загадываете число от 1 до 100</li>
+                                <li>Вы вводите число от 2 до 99, которое увидит противник</li>
+                                <li>Противник видит на экране число, и ему необходимо угадать: загаданное вами число <strong>больше</strong> или <strong>меньше</strong> того, что ему показывается</li>
+                                <li>Если он угадывает — ему возвращается своя ставка, а также он забирает вашу ставку</li>
+                                <li>Если он не угадывает — вам возвращается ваша ставка, а также вы забираете ставку противника</li>
+                            </ol>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-paper-plane"></i> Отправить приглашение
+                            </button>
+                            <a href="{% url 'guess_game' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

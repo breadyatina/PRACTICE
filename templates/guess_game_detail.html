@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Детали игры — Больше-Меньше{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header {% if is_creator %}bg-primary{% else %}bg-info{% endif %} text-white">
+                    <h4 class="mb-0">🎲 Игра #{{ game.id }}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h5>Игроки</h5>
+                        <p>
+                            <strong>{{ game.creator.nickname|default:game.creator.username }}</strong> 
+                            <i class="fas fa-arrow-right text-muted mx-2"></i> 
+                            <strong>{{ game.opponent.nickname|default:game.opponent.username }}</strong>
+                        </p>
+                        <p>Ставка: <strong>{{ game.bet }}</strong> нот</p>
+                        <p>Статус: 
+                            <span class="badge {% if game.status == 'pending' %}bg-warning{% elif game.status == 'active' %}bg-info{% elif game.status == 'completed' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ game.get_status_display }}
+                            </span>
+                        </p>
+                    </div>
+                    
+                    <hr>
+                    
+                    {% if game.status == 'pending' %}
+                        {% if is_opponent %}
+                            <div class="text-center">
+                                {% if user_balance >= game.bet %}
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="accept">
+                                        <button type="submit" class="btn btn-success btn-lg">
+                                            <i class="fas fa-check"></i> Согласиться
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <div class="alert alert-danger">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        У вас недостаточно нот! Нужно {{ game.bet }}, у вас {{ user_balance }}
+                                    </div>
+                                {% endif %}
+
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="decline">
+                                    <button type="submit" class="btn btn-danger btn-lg">
+                                        <i class="fas fa-times"></i> Отказаться
+                                    </button>
+                                </form>
+                            </div>
+                        {% elif is_creator %}
+                            <div class="text-center">
+                                <p>Ожидание ответа от {{ game.opponent.nickname|default:game.opponent.username }}...</p>
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Загрузка...</span>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                    {% elif game.status == 'active' %}
+                        {% if is_opponent %}
+                            <div class="text-center">
+                                <h4 class="display-4">{{ game.displayed_number }}</h4>
+                                <p style="font-size: 1.1rem; color: var(--text-secondary);">
+                                    Выберите: число которое загадал противник <strong>больше</strong> или <strong>меньше</strong> чем {{ game.displayed_number }}?
+                                </p>
+
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="make_choice">
+                                    <input type="hidden" name="choice" value="higher">
+                                    <button type="submit" class="btn btn-primary btn-lg me-2">
+                                        <i class="fas fa-arrow-up"></i> Больше
+                                    </button>
+                                </form>
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="make_choice">
+                                    <input type="hidden" name="choice" value="lower">
+                                    <button type="submit" class="btn btn-info btn-lg">
+                                        <i class="fas fa-arrow-down"></i> Меньше
+                                    </button>
+                                </form>
+                            </div>
+                        {% elif is_creator %}
+                            <div class="text-center">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    Игра начата! Ожидайте, пока {{ game.opponent.nickname|default:game.opponent.username }} сделает свой выбор.
+                                </div>
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Загрузка...</span>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                    {% elif game.status == 'completed' %}
+                        <!-- Одинаковая форма для обоих игроков -->
+                        <div class="text-center">
+                            {% if is_winner %}
+                                <div class="display-1 mb-3">🎉</div>
+                                <h2 class="mb-4" style="color: #00d2a0;">Вы выиграли {{ game.bet }} нот!</h2>
+                            {% else %}
+                                <div class="display-1 mb-3">😢</div>
+                                <h2 class="mb-4" style="color: #ff6b8a;">Вы проиграли {{ game.bet }} нот!</h2>
+                            {% endif %}
+
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="card" style="background: rgba(108, 60, 224, 0.15); border: 1px solid rgba(108, 60, 224, 0.2);">
+                                        <div class="card-body">
+                                            <h6 style="color: var(--text-secondary);">Загаданное число</h6>
+                                            <h2 style="color: #9b4dff;">{{ game.hidden_number }}</h2>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card" style="background: rgba(74, 158, 255, 0.15); border: 1px solid rgba(74, 158, 255, 0.2);">
+                                        <div class="card-body">
+                                            <h6 style="color: var(--text-secondary);">Показывающееся число</h6>
+                                            <h2 style="color: #6ab0ff;">{{ game.displayed_number }}</h2>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                {% if is_creator %}
+                                    <p>Выбор противника:
+                                        <span class="badge {% if game.opponent_choice == 'higher' %}bg-primary{% else %}bg-info{% endif %}">
+                                            {% if game.opponent_choice == 'higher' %}Больше{% else %}Меньше{% endif %}
+                                        </span>
+                                    </p>
+                                {% else %}
+                                    <p>Ваш выбор:
+                                        <span class="badge {% if game.opponent_choice == 'higher' %}bg-primary{% else %}bg-info{% endif %}">
+                                            {% if game.opponent_choice == 'higher' %}Больше{% else %}Меньше{% endif %}
+                                        </span>
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                            <hr>
+
+                            <div class="mt-4">
+                                <a href="{% url 'guess_game' %}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-arrow-left"></i> Вернуться
+                                </a>
+                            </div>
+                        </div>
+
+                    {% elif game.status == 'declined' %}
+                        <div class="text-center">
+                            <div class="alert alert-warning">
+                                <i class="fas fa-info-circle"></i> Игра была отклонена
+                            </div>
+                            <a href="{% url 'guess_game' %}" class="btn btn-primary">
+                                <i class="fas fa-arrow-left"></i> Вернуться
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

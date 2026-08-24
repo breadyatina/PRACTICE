@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Больше-Меньше — ECHO{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">🎲 Больше-Меньше</h2>
+    
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <!-- Активная игра -->
+            {% if has_active_game %}
+                <div class="card border-warning mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">
+                            <i class="fas fa-gamepad"></i> Активная игра
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p>
+                            {% if is_creator %}
+                                Вы создали игру против <strong>{{ active_game.opponent.nickname|default:active_game.opponent.username }}</strong>
+                            {% elif is_opponent %}
+                                Игра от <strong>{{ active_game.creator.nickname|default:active_game.creator.username }}</strong>
+                            {% endif %}
+                        </p>
+                        <p>Ставка: <strong>{{ active_game.bet }}</strong> нот</p>
+                        <p>Статус:
+                            <span class="badge {% if active_game.status == 'pending' %}bg-warning{% elif active_game.status == 'active' %}bg-info{% elif active_game.status == 'completed' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ active_game.get_status_display }}
+                            </span>
+                        </p>
+                        {% if active_game.status == 'completed' %}
+                            <p>Победитель: <strong>{{ active_game.winner.nickname|default:active_game.winner.username }}</strong></p>
+                        {% endif %}
+                        <a href="{% url 'guess_game_detail' active_game.id %}" class="btn btn-primary">
+                            <i class="fas fa-eye"></i> Перейти к игре
+                        </a>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    У вас может быть только <strong>одна активная игра</strong> в "Больше-меньше".
+                    Чтобы создать или принять новую игру, дождитесь завершения текущей.
+                </div>
+
+            {% else %}
+                <!-- Нет активной игры - показываем кнопку создания -->
+                <div class="mb-4">
+                    <a href="{% url 'create_guess_game' %}" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-plus-circle"></i> Создать игру
+                    </a>
+                </div>
+
+                <!-- Входящие предложения -->
+                {% if received_games %}
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-inbox"></i> Вам предложили сыграть
+                                <span class="badge bg-warning text-dark ms-2">{{ received_games|length }}</span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% for game in received_games %}
+                                <div class="card mb-2">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1">
+                                                    <i class="fas fa-user"></i>
+                                                    {{ game.creator.nickname|default:game.creator.username }}
+                                                </h6>
+                                                <p class="small text-muted mb-0">
+                                                    Ставка: <strong>{{ game.bet }}</strong> нот
+                                                </p>
+                                            </div>
+                                            <a href="{% url 'guess_game_detail' game.id %}" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-eye"></i> Просмотр
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Исходящие предложения -->
+                {% if sent_games %}
+                    <div class="card">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-paper-plane"></i> Ваши предложения
+                                <span class="badge bg-warning text-dark ms-2">{{ sent_games|length }}</span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% for game in sent_games %}
+                                <div class="card mb-2">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1">
+                                                    <i class="fas fa-user"></i>
+                                                    {{ game.opponent.nickname|default:game.opponent.username }}
+                                                </h6>
+                                                <p class="small text-muted mb-0">
+                                                    Ставка: <strong>{{ game.bet }}</strong> нот
+                                                </p>
+                                            </div>
+                                            <a href="{% url 'guess_game_detail' game.id %}" class="btn btn-sm btn-info">
+                                                <i class="fas fa-eye"></i> Просмотр
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if not received_games and not sent_games %}
+                    <div class="alert alert-info text-center py-5">
+                        <i class="fas fa-dice fa-3x mb-3 d-block"></i>
+                        <h4>Нет активных игр</h4>
+                        <p class="mb-0">Создайте новую игру или подождите, пока кто-то вызовет вас!</p>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Вы получили карту!{% endblock %}
+
+{% block content %}
+<div class="container text-center">
+    <h2 class="mb-4">🎉 Вы получили новую карту!</h2>
+    
+    {% if used_extra %}
+        <div class="alert alert-warning mb-3">
+            <i class="fas fa-bolt"></i> Использована дополнительная попытка!
+        </div>
+    {% endif %}
+
+    <div class="card card-appear mb-4 d-inline-block" style="max-width: 350px;">
+        {% if card.card_image %}
+            <img src="{{ card.card_image.url }}"
+                 class="card-img-top"
+                 alt="{{ card.get_description }}"
+                 style="aspect-ratio: 3/4; object-fit: cover; object-position: top;">
+        {% endif %}
+        <div class="card-body">
+            <h5 class="card-title">{{ card.get_description }}</h5>
+            <p class="card-text">
+                <strong>Редкость:</strong> {{ card.rarity.name }}
+            </p>
+            <p class="card-text">
+                <span class="badge bg-success">
+                    <i class="fas fa-music"></i> +{{ notes_reward }} нот
+                </span>
+            </p>
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <a href="{% url 'get_card' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle"></i> Получить ещё
+        </a>
+        <a href="{% url 'collection' %}" class="btn btn-success">
+            <i class="fas fa-layer-group"></i> Посмотреть коллекцию
+        </a>
+    </div>
+</div>
+{% endblock %}

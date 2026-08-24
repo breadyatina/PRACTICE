@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Профиль{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card profile-card">
+                <div class="card-header">
+                    <h3>👤 Профиль</h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Логин:</strong> {{ user.username }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Никнейм:</strong> {{ user.nickname|default:"Не установлен" }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Баланс нот:</strong>
+                        <span class="badge bg-success">
+                            <i class="fas fa-music"></i> {{ user.notes_balance }}
+                        </span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Карт в коллекции:</strong>
+                        <span class="badge bg-primary">{{ user.usercard_set.count }}</span>
+                    </div>
+
+                    <hr>
+
+                    <h5>Изменить никнейм</h5>
+
+                    {% if can_change_nickname %}
+                        <form method="post" class="mt-3">
+                            {% csrf_token %}
+                            <div class="input-group">
+                                <input type="text" class="form-control" name="nickname"
+                                       placeholder="Новый никнейм" required>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-pen"></i> Сменить
+                                </button>
+                            </div>
+                            <small class="text-muted">Можно менять раз в 24 часа</small>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-clock"></i>
+                            Никнейм можно будет изменить через
+                            <span id="nickname-timer" data-seconds="{{ seconds_until_change }}">--:--:--</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Получаем данные из data-атрибута
+    const timerElement = document.getElementById('nickname-timer');
+
+    if (timerElement) {
+        // Получаем начальное значение секунд из data-атрибута
+        let totalSeconds = parseInt(timerElement.dataset.seconds) || 0;
+
+        function formatTime(seconds) {
+            const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
+            const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+            const secs = String(seconds % 60).padStart(2, '0');
+            return `${hours}:${minutes}:${secs}`;
+        }
+
+        function updateTimer() {
+            if (totalSeconds > 0) {
+                timerElement.textContent = formatTime(totalSeconds);
+                totalSeconds--;
+            } else if (totalSeconds === 0) {
+                // Время вышло - перезагружаем страницу, чтобы показать форму
+                location.reload();
+            }
+        }
+
+        // Инициализируем таймер и запускаем
+        if (totalSeconds > 0) {
+            timerElement.textContent = formatTime(totalSeconds);
+            setInterval(updateTimer, 1000);
+        } else {
+            // Если время вышло, перезагружаем страницу
+            location.reload();
+        }
+    }
+</script>
+{% endblock %}

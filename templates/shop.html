@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Магазин — ECHO{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🛒 Магазин</h2>
+        <div>
+            <span class="badge bg-success fs-6 me-2">
+                <i class="fas fa-music"></i> {{ user_balance }} нот
+            </span>
+            <span class="badge bg-warning text-dark fs-6">
+                <i class="fas fa-bolt"></i> {{ extra_attempts }} попыток
+            </span>
+        </div>
+    </div>
+
+    <!-- БЛОК С ДОПОЛНИТЕЛЬНЫМИ ПОПЫТКАМИ -->
+    <div class="card mb-4 border-warning">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">
+                <i class="fas fa-bolt"></i> Дополнительные попытки
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <p class="mb-1">
+                        <strong>10 дополнительных попыток</strong>
+                        <br>
+                        <small class="text-muted">Получите 10 карт без ожидания таймера!</small>
+                    </p>
+                    <p class="mb-0">
+                        <span class="badge bg-info">
+                            <i class="fas fa-infinity"></i> У вас: {{ extra_attempts }} попыток
+                        </span>
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    {% if user_balance >= 50 %}
+                        <button type="button" class="btn btn-warning btn-lg" data-bs-toggle="modal" data-bs-target="#confirmAttemptsModal">
+                            <i class="fas fa-shopping-cart"></i> Купить за 50 нот
+                        </button>
+                    {% else %}
+                        <button class="btn btn-secondary btn-lg" disabled>
+                            <i class="fas fa-coins"></i> Не хватает нот
+                        </button>
+                        <br>
+                        <small class="text-danger">Нужно 50 нот, у вас {{ user_balance }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКСКЛЮЗИВНЫЕ КАРТЫ -->
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-info-circle"></i>
+        Здесь представлены <strong>эксклюзивные</strong> карты, которые нельзя получить обычным способом.
+        Только в магазине! 🃏
+    </div>
+
+    {% if shop_cards %}
+        <div class="row">
+            {% for shop_card in shop_cards %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card shop-card h-100">
+                        <div class="card-img-wrapper">
+                            <img src="{{ shop_card.card.card_image.url }}"
+                                 class="card-img-top"
+                                 alt="{{ shop_card.card.get_description }}">
+                            {% if shop_card.is_owned %}
+                                <div class="owned-badge">
+                                    <span class="badge bg-success"><i class="fas fa-check"></i> В коллекции</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="card-title text-truncate" title="{{ shop_card.card.get_description }}">
+                                {{ shop_card.card.get_description }}
+                            </h6>
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-secondary">
+                                        {{ shop_card.card.rarity.emoji }} {{ shop_card.card.rarity.name }}
+                                    </span>
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="fas fa-music"></i> {{ shop_card.price }}
+                                    </span>
+                                </div>
+
+                                {% if shop_card.is_owned %}
+                                    <button class="btn btn-secondary w-100" disabled>
+                                        <i class="fas fa-check"></i> Уже есть
+                                    </button>
+                                {% elif user_balance >= shop_card.price %}
+                                    <button type="button" class="btn btn-success w-100 buy-card-btn"
+                                            data-card-id="{{ shop_card.id }}"
+                                            data-card-title="{{ shop_card.card.get_description }}"
+                                            data-card-price="{{ shop_card.price }}">
+                                        <i class="fas fa-shopping-cart"></i> Купить
+                                    </button>
+                                {% else %}
+                                    <button class="btn btn-danger w-100" disabled>
+                                        <i class="fas fa-coins"></i> Не хватает нот
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info text-center py-5">
+            <i class="fas fa-store fa-3x mb-3 d-block"></i>
+            <h4>В магазине пока нет карт</h4>
+            <p class="mb-3">Загляните позже — эксклюзивные карты появляются регулярно!</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ДЛЯ КАРТЫ -->
+<div class="modal fade" id="confirmCardModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🛒 Подтверждение покупки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3" id="card-confirm-text">
+                    Вы действительно хотите купить <strong id="card-name"></strong>?
+                </p>
+                <div class="alert alert-info">
+                    <i class="fas fa-music"></i> Стоимость: <strong id="card-price"></strong> нот
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle"></i> После покупки карта появится в вашей коллекции
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post" id="card-purchase-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="shop_card_id" id="card-purchase-id">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check"></i> Купить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ДЛЯ ПОПЫТОК -->
+<div class="modal fade" id="confirmAttemptsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🛒 Подтверждение покупки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">
+                    Вы действительно хотите купить <strong>10 дополнительных попыток</strong>?
+                </p>
+                <div class="alert alert-info">
+                    <i class="fas fa-music"></i> Стоимость: <strong>50</strong> нот
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle"></i> После покупки вы сможете получить 10 карт без ожидания таймера
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="buy_attempts" value="1">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check"></i> Купить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Обработка кнопок покупки карт
+    document.querySelectorAll('.buy-card-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const cardId = this.dataset.cardId;
+            const cardTitle = this.dataset.cardTitle;
+            const cardPrice = this.dataset.cardPrice;
+
+            // Заполняем данные в модальном окне
+            document.getElementById('card-name').textContent = cardTitle;
+            document.getElementById('card-price').textContent = cardPrice;
+            document.getElementById('card-purchase-id').value = cardId;
+
+            // Открываем модальное окно
+            const modal = new bootstrap.Modal(document.getElementById('confirmCardModal'));
+            modal.show();
+        });
+    });
+</script>
+
+<style>
+    /* ============================================ */
+    /* СТИЛИ ДЛЯ МАГАЗИНА */
+    /* ============================================ */
+
+    .shop-card {
+        background: var(--gradient-card);
+        border: var(--border-glow);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .shop-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-card), var(--shadow-glow);
+    }
+
+    .shop-card .card-img-wrapper {
+        position: relative;
+        width: 100%;
+        padding-top: 133.33%;
+        overflow: hidden;
+        background: var(--bg-secondary);
+    }
+
+    .shop-card .card-img-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+    }
+
+    .shop-card .card-body {
+        padding: 12px;
+    }
+
+    .shop-card .card-title {
+        font-size: 0.85rem;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+    }
+
+    .owned-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 5;
+    }
+
+    .owned-badge .badge {
+        font-size: 0.7rem;
+        padding: 6px 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+
+    .buy-form {
+        margin: 0;
+    }
+
+    .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* Стили для модального окна */
+    .modal-content {
+        background: var(--bg-secondary);
+        border: var(--border-glow);
+        border-radius: 16px;
+        box-shadow: var(--shadow-card);
+    }
+
+    .modal-header {
+        border-bottom: var(--border-glow);
+        padding: 20px 24px;
+    }
+
+    .modal-footer {
+        border-top: var(--border-glow);
+        padding: 16px 24px;
+    }
+
+    .modal-title {
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .modal-body {
+        color: var(--text-secondary);
+    }
+
+    .modal-body .alert {
+        color: var(--text-primary);
+    }
+    
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .shop-card .card-title {
+            font-size: 0.75rem;
+        }
+        .owned-badge .badge {
+            font-size: 0.6rem;
+            padding: 4px 8px;
+        }
+    }
+</style>
+{% endblock %}

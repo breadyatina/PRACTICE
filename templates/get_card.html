@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Получить карту{% endblock %}
+
+{% block content %}
+<div class="container text-center">
+    <h2>🃏 Получить карту</h2>
+    
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Обычное получение -->
+            {% if can_claim %}
+                <form method="post" class="mt-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="use_extra" value="false">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus-circle"></i> Получить карту
+                    </button>
+                </form>
+                <p class="mt-2 text-muted">Доступно каждые 2 часа</p>
+            {% else %}
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-clock"></i>
+                    Следующая карта будет доступна через
+                    <span id="timer" data-seconds="{{ seconds_left }}">--:--:--</span>
+                </div>
+            {% endif %}
+
+            <!-- Дополнительные попытки -->
+            <div class="mt-4 pt-3 border-top border-secondary">
+                <h5>🎯 Дополнительные попытки</h5>
+                <p class="text-muted">
+                    Используйте дополнительные попытки, чтобы получить карту без ожидания!
+                </p>
+
+                {% if extra_attempts > 0 %}
+                    <form method="post" class="mt-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="use_extra" value="true">
+                        <button type="submit" class="btn btn-warning btn-lg">
+                            <i class="fas fa-bolt"></i> Использовать доп. попытку
+                        </button>
+                    </form>
+                    <p class="mt-2">
+                        <span class="badge bg-success fs-6">
+                            <i class="fas fa-infinity"></i> Осталось: {{ extra_attempts }}
+                        </span>
+                    </p>
+                {% else %}
+                    <button class="btn btn-secondary btn-lg" disabled>
+                        <i class="fas fa-ban"></i> Нет дополнительных попыток
+                    </button>
+                    <p class="mt-2">
+                        <span class="badge bg-danger fs-6">
+                            <i class="fas fa-times"></i> 0 попыток
+                        </span>
+                    </p>
+                    <small class="text-muted">
+                        Купите попытки в <a href="{% url 'shop' %}" class="text-primary">магазине</a>!
+                    </small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Таймер для обычного получения
+    const timerElement = document.getElementById('timer');
+    if (timerElement) {
+        let totalSeconds = parseInt(timerElement.dataset.seconds) || 0;
+
+        function formatTime(seconds) {
+            const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
+            const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+            const secs = String(seconds % 60).padStart(2, '0');
+            return `${hours}:${minutes}:${secs}`;
+        }
+
+        function updateTimer() {
+            if (totalSeconds > 0) {
+                totalSeconds--;
+                timerElement.textContent = formatTime(totalSeconds);
+            } else {
+                location.reload();
+            }
+        }
+
+        if (totalSeconds > 0) {
+            timerElement.textContent = formatTime(totalSeconds);
+            setInterval(updateTimer, 1000);
+        }
+    }
+</script>
+{% endblock %}

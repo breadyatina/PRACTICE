@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}ECHO — Every Card Has Origins{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center align-items-center min-vh-70">
+        <div class="col-lg-10 text-center">
+            <!-- Большой логотип -->
+            <div class="hero-logo mb-4">
+                <div class="hero-logo-icon">
+                    <div class="hero-logo-card"></div>
+                    <div class="hero-logo-glow"></div>
+                    <div class="hero-logo-note">🎵</div>
+                    <div class="hero-logo-corner"></div>
+                </div>
+            </div>
+
+            <!-- ECHO большими буквами -->
+            <h1 class="hero-title">ECHO</h1>
+
+            <!-- Расшифровка в одной строке с выделенными первыми буквами -->
+            <div class="hero-subtitle-single">
+                <span class="word-wrapper">
+                    <span class="first-letter">E</span><span class="rest-letters">very</span>
+                </span>
+                <span class="separator">·</span>
+                <span class="word-wrapper">
+                    <span class="first-letter">C</span><span class="rest-letters">ard</span>
+                </span>
+                <span class="separator">·</span>
+                <span class="word-wrapper">
+                    <span class="first-letter">H</span><span class="rest-letters">as</span>
+                </span>
+                <span class="separator">·</span>
+                <span class="word-wrapper">
+                    <span class="first-letter">O</span><span class="rest-letters">rigins</span>
+                </span>
+            </div>
+
+            <p class="hero-description mt-4">
+                Коллекционная карточная игра, где вы собираете карточки с релизами любимых артистов!
+            </p>
+
+            <!-- Кнопки удалены, так как они есть в навигации -->
+        </div>
+    </div>
+</div>
+
+<style>
+    /* ============================================ */
+    /* ГЛАВНАЯ СТРАНИЦА - HERO БЛОК */
+    /* ============================================ */
+
+    .min-vh-70 {
+        min-height: 70vh;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Большой логотип на главной */
+    .hero-logo {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+
+    .hero-logo-icon {
+        position: relative;
+        width: 120px;
+        height: 160px;
+        flex-shrink: 0;
+    }
+
+    .hero-logo-card {
+        position: absolute;
+        width: 100px;
+        height: 140px;
+        background: linear-gradient(145deg, #1a1a2e, #2a2a4a);
+        border: 3px solid rgba(108, 60, 224, 0.6);
+        border-radius: 16px;
+        box-shadow: 0 8px 40px rgba(108, 60, 224, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        transform: rotate(-8deg);
+        transition: transform 0.3s ease;
+        top: 10px;
+        left: 10px;
+    }
+
+    .hero-logo-card:hover {
+        transform: rotate(-5deg) scale(1.05);
+    }
+
+    .hero-logo-note {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 56px;
+        color: #9b4dff;
+        text-shadow: 0 0 40px rgba(108, 60, 224, 0.5);
+        z-index: 2;
+        line-height: 1;
+    }
+
+    .hero-logo-glow {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80px;
+        height: 80px;
+        background: radial-gradient(circle, rgba(108, 60, 224, 0.2), transparent 70%);
+        border-radius: 50%;
+        z-index: 1;
+        animation: pulseGlow 2s ease-in-out infinite;
+    }
+
+    .hero-logo-corner {
+        position: absolute;
+        bottom: 14px;
+        right: 14px;
+        width: 28px;
+        height: 28px;
+        background: linear-gradient(135deg, transparent 50%, rgba(108, 60, 224, 0.3) 50%);
+        border-radius: 0 0 8px 0;
+        z-index: 2;
+    }
+
+    /* ECHO - большой заголовок */
+    .hero-title {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 900;
+        font-size: 5rem;
+        letter-spacing: 8px;
+        background: linear-gradient(135deg, #6c3ce0, #9b4dff, #6c3ce0);
+        background-size: 200% 200%;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: shimmerText 3s ease-in-out infinite;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        text-shadow: 0 0 60px rgba(108, 60, 224, 0.2);
+    }
+
+    /* Расшифровка ECHO в одной строке */
+    .hero-subtitle-single {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 300;
+        font-size: 1.8rem;
+        color: var(--text-secondary);
+        letter-spacing: 1px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .word-wrapper {
+        display: inline-flex;
+        align-items: center;
+        font-weight: 300;
+        color: var(--text-secondary);
+        letter-spacing: 1px;
+    }
+
+    .first-letter {
+        font-weight: 700;
+        font-size: 2.2rem;
+        background: linear-gradient(135deg, #6c3ce0, #9b4dff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: 1px;
+    }
+
+    .rest-letters {
+        font-weight: 300;
+        color: var(--text-secondary);
+        letter-spacing: 1px;
+    }
+
+    .separator {
+        color: var(--text-muted);
+        font-weight: 300;
+        font-size: 1.4rem;
+    }
+
+    .hero-description {
+        font-size: 1.2rem;
+        color: var(--text-secondary);
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 3.5rem;
+            letter-spacing: 4px;
+        }
+
+        .hero-subtitle-single {
+            font-size: 1.4rem;
+            gap: 4px;
+        }
+
+        .first-letter {
+            font-size: 1.7rem;
+        }
+
+        .separator {
+            font-size: 1.1rem;
+        }
+
+        .hero-logo-icon {
+            width: 80px;
+            height: 107px;
+        }
+
+        .hero-logo-card {
+            width: 66px;
+            height: 93px;
+            top: 7px;
+            left: 7px;
+            border-radius: 10px;
+        }
+
+        .hero-logo-note {
+            font-size: 38px;
+        }
+
+        .hero-logo-glow {
+            width: 54px;
+            height: 54px;
+        }
+
+        .hero-logo-corner {
+            width: 18px;
+            height: 18px;
+            bottom: 10px;
+            right: 10px;
+            border-radius: 0 0 6px 0;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .hero-title {
+            font-size: 2.8rem;
+            letter-spacing: 2px;
+        }
+
+        .hero-subtitle-single {
+            font-size: 1.1rem;
+            gap: 2px;
+        }
+
+        .first-letter {
+            font-size: 1.3rem;
+        }
+
+        .separator {
+            font-size: 0.9rem;
+        }
+
+        .hero-description {
+            font-size: 1rem;
+        }
+
+        .hero-logo-icon {
+            width: 60px;
+            height: 80px;
+        }
+
+        .hero-logo-card {
+            width: 50px;
+            height: 70px;
+            top: 5px;
+            left: 5px;
+            border-radius: 8px;
+        }
+
+        .hero-logo-note {
+            font-size: 28px;
+        }
+
+        .hero-logo-glow {
+            width: 40px;
+            height: 40px;
+        }
+
+        .hero-logo-corner {
+            width: 14px;
+            height: 14px;
+            bottom: 8px;
+            right: 8px;
+            border-radius: 0 0 4px 0;
+        }
+    }
+</style>
+{% endblock %}

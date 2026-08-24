@@ -1,0 +1,667 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Детали обмена{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📋 Детали обмена #{{ trade_offer.id }}</h2>
+        <span class="badge {% if trade_offer.status == 'pending' %}bg-warning{% elif trade_offer.status == 'countered' %}bg-info{% elif trade_offer.status == 'completed' %}bg-success{% else %}bg-danger{% endif %} fs-6">
+            {{ trade_offer.get_status_display }}
+        </span>
+    </div>
+    
+    <div class="row">
+        <!-- Карты отправителя -->
+        <div class="col-md-6 trade-detail-column">
+            <div class="card trade-detail-inner-card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user"></i>
+                        {{ trade_offer.sender.nickname|default:trade_offer.sender.username }}
+                        <small class="text-light">(Отправитель)</small>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if sender_cards %}
+                        <div class="row">
+                            {% for trade_card in sender_cards %}
+                                <div class="col-6 mb-3">
+                                    <div class="card trade-detail-card">
+                                        <img src="{{ trade_card.card.card_image.url }}"
+                                             class="card-img-top"
+                                             alt="{{ trade_card.card.get_description }}">
+                                        <div class="card-body">
+                                            <div class="trade-card-title" title="{{ trade_card.card.get_description }}">
+                                                {{ trade_card.card.get_description }}
+                                            </div>
+                                            <div style="margin-top: 4px;">
+                                                <span class="badge bg-secondary trade-card-rarity">
+                                                    {{ trade_card.card.rarity.emoji }} {{ trade_card.card.rarity.name }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center">Нет карт</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Карты получателя -->
+        <div class="col-md-6 trade-detail-column">
+            <div class="card trade-detail-inner-card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user"></i>
+                        {{ trade_offer.receiver.nickname|default:trade_offer.receiver.username }}
+                        <small class="text-light">(Получатель)</small>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if receiver_cards %}
+                        <div class="row">
+                            {% for trade_card in receiver_cards %}
+                                <div class="col-6 mb-3">
+                                    <div class="card trade-detail-card">
+                                        <img src="{{ trade_card.card.card_image.url }}"
+                                             class="card-img-top"
+                                             alt="{{ trade_card.card.get_description }}">
+                                        <div class="card-body">
+                                            <div class="trade-card-title" title="{{ trade_card.card.get_description }}">
+                                                {{ trade_card.card.get_description }}
+                                            </div>
+                                            <div style="margin-top: 4px;">
+                                                <span class="badge bg-secondary trade-card-rarity">
+                                                    {{ trade_card.card.rarity.emoji }} {{ trade_card.card.rarity.name }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center">Нет карт</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div> <!-- Закрываем row -->
+
+    <!-- Действия -->
+    <div class="mt-4 text-center">
+        {% if trade_offer.status == 'pending' and is_receiver %}
+            <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#counterModal">
+                <i class="fas fa-exchange-alt"></i> Предложить свои карты
+            </button>
+            <form method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="decline">
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <i class="fas fa-times"></i> Отказаться
+                </button>
+            </form>
+
+        {% elif trade_offer.status == 'countered' and is_sender %}
+            <form method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="accept">
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="fas fa-check"></i> Принять обмен
+                </button>
+            </form>
+            <form method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="decline">
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <i class="fas fa-times"></i> Отказаться
+                </button>
+            </form>
+
+        {% elif trade_offer.status == 'completed' %}
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> Обмен успешно завершён!
+            </div>
+
+        {% elif trade_offer.status == 'declined' %}
+            <div class="alert alert-danger">
+                <i class="fas fa-times-circle"></i> Обмен отклонён
+            </div>
+
+        {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-clock"></i> Ожидание ответа от получателя
+            </div>
+        {% endif %}
+    </div>
+</div> <!-- Закрываем container -->
+
+<!-- Модальное окно для ответного обмена - ИСПРАВЛЕННОЕ ЦЕНТРИРОВАНИЕ -->
+{% if trade_offer.status == 'pending' and is_receiver %}
+<div class="modal fade" id="counterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">📤 Выберите карты для обмена (максимум 10)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" id="counter-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="counter">
+
+                <!-- ОСНОВНОЕ ПОЛЕ ДЛЯ ВЫБРАННЫХ КАРТ -->
+                <input type="hidden" name="selected_cards" id="modal-selected-cards-input" value="{{ selected_ids|join:',' }}">
+
+                <div class="modal-body">
+
+                    <!-- ПОИСК И ФИЛЬТР -->
+                    <div class="mb-3">
+                        <div class="row g-2">
+                            <div class="col-md-5">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                    <input type="text" name="search" class="form-control"
+                                           placeholder="Поиск по артисту или названию..."
+                                           value="{{ search_query }}"
+                                           id="modal-search-input">
+                                    <input type="hidden" name="selected" id="modal-search-selected" value="{{ selected_ids|join:',' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select name="rarity" class="form-select" id="modal-rarity-filter">
+                                    <option value="">Все редкости</option>
+                                    {% for rarity in rarities %}
+                                        <option value="{{ rarity.name }}" {% if rarity_filter == rarity.name %}selected{% endif %}>
+                                            {{ rarity.emoji }} {{ rarity.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" class="btn btn-primary w-100 d-flex justify-content-center align-items-center" id="modal-search-btn">
+                                    <i class="fas fa-filter"></i> Применить
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" class="btn btn-outline-secondary w-100 d-flex justify-content-center align-items-center" id="modal-clear-btn">
+                                    <i class="fas fa-undo"></i> Сброс
+                                </button>
+                            </div>
+                        </div>
+                        {% if search_query or rarity_filter %}
+                            <div class="mt-2">
+                                <span class="badge bg-info">Найдено: {{ user_cards|length }} карт</span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- КАРТЫ -->
+                    <div id="selected-count" class="mb-3">
+                        <span class="badge bg-info">Выбрано: <span id="modal-count">{{ selected_ids|length }}</span> / 10</span>
+                    </div>
+
+                    <div class="row" id="modal-cards-container">
+                        {% for user_card in user_cards %}
+                            <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+                                <div class="card counter-card {% if user_card.is_blocked %}card-blocked{% endif %}"
+                                     data-card-id="{{ user_card.card.id }}"
+                                     data-blocked="{{ user_card.is_blocked|yesno:'true,false' }}">
+                                    <img src="{{ user_card.card.card_image.url }}"
+                                         class="card-img-top counter-img"
+                                         alt="{{ user_card.card.get_description }}">
+                                    <div class="card-body">
+                                        <h6 class="card-title" title="{{ user_card.card.get_description }}">
+                                            {{ user_card.card.get_description }}
+                                        </h6>
+                                        <div class="d-flex justify-content-between align-items-center" style="margin-top: 6px;">
+                                            <span class="badge bg-secondary">
+                                                {{ user_card.card.rarity.emoji }} {{ user_card.card.rarity.name }}
+                                            </span>
+                                            <span class="badge bg-info">
+                                                <i class="fas fa-copy"></i> x{{ user_card.quantity }}
+                                            </span>
+                                        </div>
+                                        {% if user_card.is_blocked %}
+                                            <div class="mt-2">
+                                                <span class="badge bg-secondary w-100">
+                                                    <i class="fas fa-lock"></i> В обмене
+                                                </span>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="card-footer bg-transparent text-center">
+                                        {% if user_card.is_blocked %}
+                                            <button type="button" class="btn btn-secondary w-100" disabled>
+                                                <i class="fas fa-lock"></i> В обмене
+                                            </button>
+                                        {% else %}
+                                            <button type="button" class="btn {% if user_card.is_selected %}btn-danger{% else %}btn-outline-primary{% endif %} modal-select-btn w-100"
+                                                    data-card-id="{{ user_card.card.id }}">
+                                                <i class="fas {% if user_card.is_selected %}fa-check{% else %}fa-plus{% endif %}"></i>
+                                                {% if user_card.is_selected %}Выбрано{% else %}Выбрать{% endif %}
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="col-12">
+                                <div class="alert alert-warning text-center">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    {% if search_query or rarity_filter %}
+                                        По вашему запросу ничего не найдено.
+                                    {% else %}
+                                        У вас нет карт для обмена.
+                                        <a href="{% url 'get_card' %}" class="alert-link">Получите карту!</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-success" id="submit-counter" {% if not selected_ids %}disabled{% endif %}>
+                        <i class="fas fa-paper-plane"></i> Отправить ответ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Модальное окно - логика как в создании обмена
+    document.addEventListener('DOMContentLoaded', function() {
+        var selectedCards = new Set();
+        var maxCards = 10;
+        var countElement = document.getElementById('modal-count');
+        var submitButton = document.getElementById('submit-counter');
+        var searchSelectedInput = document.getElementById('modal-search-selected');
+        var selectedCardsInput = document.getElementById('modal-selected-cards-input');
+
+        // Инициализация выбранных карт из сервера
+        var initialSelectedIds = '{{ selected_ids|join:"," }}';
+        if (initialSelectedIds) {
+            initialSelectedIds.split(',').forEach(function(id) {
+                if (id) selectedCards.add(id);
+            });
+        }
+
+        // Обновляем счетчик
+        if (countElement) {
+            countElement.textContent = selectedCards.size;
+        }
+        if (submitButton) {
+            submitButton.disabled = selectedCards.size === 0;
+        }
+        if (searchSelectedInput) {
+            searchSelectedInput.value = Array.from(selectedCards).join(',');
+        }
+        if (selectedCardsInput) {
+            selectedCardsInput.value = Array.from(selectedCards).join(',');
+        }
+
+        // Функция для обновления состояния всех карточек в модалке
+        function updateModalCardStates() {
+            document.querySelectorAll('.counter-card').forEach(function(cardElement) {
+                var cardId = cardElement.dataset.cardId;
+                var btn = cardElement.querySelector('.modal-select-btn');
+
+                if (!btn) return;
+
+                if (selectedCards.has(cardId)) {
+                    cardElement.classList.add('selected', 'border-success');
+                    btn.innerHTML = '<i class="fas fa-check"></i> Выбрано';
+                    btn.classList.remove('btn-outline-primary');
+                    btn.classList.add('btn-danger');
+                } else {
+                    cardElement.classList.remove('selected', 'border-success');
+                    btn.innerHTML = '<i class="fas fa-plus"></i> Выбрать';
+                    btn.classList.remove('btn-danger');
+                    btn.classList.add('btn-outline-primary');
+                }
+            });
+        }
+
+        // Обработка кнопок "Выбрать" в модальном окне
+        document.querySelectorAll('.modal-select-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                var cardId = this.dataset.cardId;
+                var cardElement = this.closest('.counter-card');
+
+                // Проверяем, заблокирована ли карта
+                if (cardElement.dataset.blocked === 'true') {
+                    return;
+                }
+
+                if (selectedCards.has(cardId)) {
+                    // Убираем выбор
+                    selectedCards.delete(cardId);
+                } else {
+                    // Добавляем выбор
+                    if (selectedCards.size >= maxCards) {
+                        var maxModal = new bootstrap.Modal(document.getElementById('maxCardsModal'));
+                        maxModal.show();
+                        return;
+                    }
+                    selectedCards.add(cardId);
+                }
+
+                // Обновляем все карточки
+                updateModalCardStates();
+
+                // Обновляем счетчик
+                if (countElement) {
+                    countElement.textContent = selectedCards.size;
+                }
+                if (submitButton) {
+                    submitButton.disabled = selectedCards.size === 0;
+                }
+
+                // ОБНОВЛЯЕМ ОБА СКРЫТЫХ ПОЛЯ
+                var selectedStr = Array.from(selectedCards).join(',');
+                if (searchSelectedInput) {
+                    searchSelectedInput.value = selectedStr;
+                }
+                if (selectedCardsInput) {
+                    selectedCardsInput.value = selectedStr;
+                }
+            });
+        });
+
+        // При загрузке страницы применяем состояние
+        updateModalCardStates();
+
+        // Поиск и фильтр в модальном окне
+        var searchBtn = document.getElementById('modal-search-btn');
+        var searchInput = document.getElementById('modal-search-input');
+        var rarityFilter = document.getElementById('modal-rarity-filter');
+        var clearBtn = document.getElementById('modal-clear-btn');
+
+        function performSearch() {
+            var searchValue = searchInput.value.trim();
+            var rarityValue = rarityFilter.value;
+            var currentUrl = window.location.href.split('?')[0];
+            var selected = Array.from(selectedCards);
+
+            // Обновляем скрытое поле с выбранными картами
+            if (searchSelectedInput) {
+                searchSelectedInput.value = selected.join(',');
+            }
+
+            var params = new URLSearchParams();
+            if (searchValue) {
+                params.append('search', searchValue);
+            }
+            if (rarityValue) {
+                params.append('rarity', rarityValue);
+            }
+            if (selected.length > 0) {
+                params.append('selected', selected.join(','));
+            }
+
+            var url = currentUrl + '#counterModal';
+            if (params.toString()) {
+                url = currentUrl + '?' + params.toString() + '#counterModal';
+            }
+
+            window.location.href = url;
+        }
+
+        if (searchBtn) {
+            searchBtn.addEventListener('click', performSearch);
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    performSearch();
+                }
+            });
+        }
+
+        // ПРИ СБРОСЕ СОХРАНЯЕМ ВЫБРАННЫЕ КАРТЫ
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var currentUrl = window.location.href.split('?')[0];
+                var selected = Array.from(selectedCards);
+                var params = new URLSearchParams();
+                if (selected.length > 0) {
+                    params.append('selected', selected.join(','));
+                }
+                var url = currentUrl + '#counterModal';
+                if (params.toString()) {
+                    url = currentUrl + '?' + params.toString() + '#counterModal';
+                }
+                window.location.href = url;
+            });
+        }
+
+        // Сохраняем состояние модального окна при обновлении
+        if (window.location.hash === '#counterModal') {
+            var modal = new bootstrap.Modal(document.getElementById('counterModal'));
+            modal.show();
+        }
+
+        // ПЕРЕД ОТПРАВКОЙ ФОРМЫ ОБНОВЛЯЕМ СКРЫТОЕ ПОЛЕ
+        var form = document.getElementById('counter-form');
+        if (form) {
+            form.addEventListener('submit', function() {
+                var selectedStr = Array.from(selectedCards).join(',');
+                if (selectedCardsInput) {
+                    selectedCardsInput.value = selectedStr;
+                }
+                if (searchSelectedInput) {
+                    searchSelectedInput.value = selectedStr;
+                }
+            });
+        }
+    });
+</script>
+{% endif %}
+
+<style>
+    /* ============================================ */
+    /* СТИЛИ ДЛЯ КАРТОЧЕК В ДЕТАЛЯХ ОБМЕНА */
+    /* ============================================ */
+
+    .trade-detail-card {
+        transition: transform 0.2s;
+        background: var(--gradient-card);
+        border: var(--border-glow);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .trade-detail-card:hover {
+        transform: scale(1.03);
+        box-shadow: var(--shadow-glow);
+    }
+
+    .trade-detail-card .card-img-top {
+        width: 100%;
+        aspect-ratio: 3/4;
+        object-fit: cover;
+        object-position: top;
+        background: var(--bg-secondary);
+        border-bottom: var(--border-glow);
+        min-height: 365px;
+    }
+
+    .trade-detail-card .card-body {
+        padding: 8px 8px 10px 8px;
+        text-align: left;
+    }
+
+    /* НАЗВАНИЕ КАРТЫ С ПЕРЕНОСОМ */
+    .trade-card-title {
+        font-size: 0.9rem !important;
+        color: #c8c8e0;
+        word-wrap: break-word;
+        line-height: 1.3;
+        font-weight: 500;
+    }
+
+    /* РЕДКОСТЬ КАРТЫ */
+    .trade-card-rarity {
+        font-size: 0.8rem !important;
+        padding: 4px 10px;
+        display: inline-block;
+    }
+
+    /* ============================================ */
+    /* СТИЛИ ДЛЯ КАРТОЧЕК В МОДАЛЬНОМ ОКНЕ */
+    /* ============================================ */
+
+    .counter-card {
+        transition: transform 0.2s;
+        background: var(--gradient-card);
+        border: var(--border-glow);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .counter-card:hover {
+        transform: scale(1.05);
+        box-shadow: var(--shadow-glow);
+    }
+
+    .counter-card .card-img-top {
+        width: 100%;
+        aspect-ratio: 3/4;
+        object-fit: cover;
+        object-position: top;
+        background: var(--bg-secondary);
+        border-bottom: var(--border-glow);
+        min-height: 300px;
+    }
+
+    .counter-card .card-body {
+        padding: 8px;
+    }
+
+    .counter-card .card-title {
+        font-size: 0.8rem;
+        color: var(--text-primary);
+        word-wrap: break-word;
+        line-height: 1.3;
+        margin-bottom: 0;
+    }
+
+    .counter-card .card-footer {
+        padding: 6px;
+        background: transparent;
+        border-top: none;
+    }
+
+    /* Стиль для заблокированных карт в модалке - без затемнения */
+    .counter-card.card-blocked {
+        cursor: default;
+    }
+
+    .counter-card.card-blocked:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* Стили для кнопок "Выбрать" в модальном окне */
+    .modal-select-btn {
+        font-size: 0.75rem !important;
+        padding: 6px 10px !important;
+        border-radius: 6px !important;
+    }
+
+    .modal-select-btn.btn-danger {
+        background: var(--gradient-danger) !important;
+        border-color: #ff6b8a !important;
+        color: white !important;
+    }
+
+    .modal-select-btn.btn-outline-primary {
+        border: 1px solid #6c3ce0 !important;
+        color: #9b4dff !important;
+    }
+
+    .modal-select-btn.btn-outline-primary:hover {
+        background: var(--gradient-accent) !important;
+        color: white !important;
+    }
+
+    .counter-card.selected {
+        border: 2px solid #00d2a0;
+        box-shadow: 0 0 30px rgba(0, 210, 160, 0.2);
+    }
+
+    /* ============================================ */
+    /* УВЕЛИЧИВАЕМ ВНЕШНИЕ КОНТЕЙНЕРЫ */
+    /* ============================================ */
+
+    .trade-detail-column {
+        padding: 0 10px;
+    }
+
+    .trade-detail-inner-card {
+        margin-bottom: 15px;
+    }
+
+    /* ============================================ */
+    /* ЦЕНТРИРОВАНИЕ МОДАЛЬНОГО ОКНА - ТОЛЬКО ЭТО */
+    /* ============================================ */
+
+    #counterModal .modal-dialog {
+        margin: 0 auto !important;
+    }
+
+    /* ============================================ */
+    /* АДАПТИВНОСТЬ */
+    /* ============================================ */
+
+    @media (max-width: 768px) {
+        .trade-card-title {
+            font-size: 0.75rem !important;
+        }
+        .trade-card-rarity {
+            font-size: 0.65rem !important;
+        }
+        .counter-card .card-title {
+            font-size: 0.7rem !important;
+        }
+        .counter-card .card-img-top {
+            min-height: 200px;
+        }
+        .trade-detail-card .card-img-top {
+            min-height: 250px;
+        }
+        .modal-dialog {
+            margin: 10px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .trade-card-title {
+            font-size: 0.7rem !important;
+        }
+        .trade-card-rarity {
+            font-size: 0.6rem !important;
+        }
+        .counter-card .card-title {
+            font-size: 0.65rem !important;
+        }
+        .counter-card .card-img-top {
+            min-height: 160px;
+        }
+        .trade-detail-card .card-img-top {
+            min-height: 200px;
+        }
+    }
+</style>
+{% endblock %}

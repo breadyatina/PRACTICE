@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Результат игры — Больше-меньше{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header {% if is_winner %}bg-success{% else %}bg-danger{% endif %} text-white">
+                    <h4 class="mb-0">🎲 Результат игры #{{ game.id }}</h4>
+                </div>
+                <div class="card-body text-center">
+                    <div class="display-1 mb-3">
+                        {% if is_winner %}🎉{% else %}😢{% endif %}
+                    </div>
+                    
+                    <h2 class="mb-4">{{ result_message }}</h2>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card" style="background: rgba(108, 60, 224, 0.15); border: 1px solid rgba(108, 60, 224, 0.2);">
+                                <div class="card-body">
+                                    <h6 style="color: var(--text-secondary);">Загаданное число</h6>
+                                    <h2 style="color: #9b4dff;">{{ hidden_number }}</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card" style="background: rgba(74, 158, 255, 0.15); border: 1px solid rgba(74, 158, 255, 0.2);">
+                                <div class="card-body">
+                                    <h6 style="color: var(--text-secondary);">Показывающееся число</h6>
+                                    <h2 style="color: #6ab0ff;">{{ displayed_number }}</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <p>Ваш выбор:
+                            <span class="badge {% if choice == 'higher' %}bg-primary{% else %}bg-info{% endif %}">
+                                {% if choice == 'higher' %}Больше{% else %}Меньше{% endif %}
+                            </span>
+                        </p>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'guess_game' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-arrow-left"></i> Вернуться
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

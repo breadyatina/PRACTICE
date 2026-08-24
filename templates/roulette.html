@@ -1,0 +1,619 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Рулетка — ECHO{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-4">
+        <h2>🎰 Рулетка</h2>
+        <p class="text-muted">Крути рулетку раз в 24 часа и получай призы!</p>
+    </div>
+    
+    <div class="roulette-container">
+        <div class="roulette-track-wrapper">
+            <div class="roulette-slots-container" id="slotsContainer">
+                <!-- Слоты будут созданы через JavaScript -->
+            </div>
+            <div class="roulette-indicator-box"></div>
+            <div class="roulette-indicator-arrow"></div>
+        </div>
+
+        <!-- РЕЗУЛЬТАТ С КАРТОЙ -->
+        <div id="rouletteResult" class="roulette-result" style="display: none;">
+            <div class="result-content">
+                <div id="resultText" style="text-align: center; width: 100%;">
+                    <span id="resultIcon" style="font-size: 2.5rem; display: block; margin-bottom: 8px;"></span>
+                    <h4 id="resultMessage" style="margin-bottom: 16px;"></h4>
+                </div>
+            </div>
+            <!-- КОНТЕЙНЕР ДЛЯ КАРТЫ С АНИМАЦИЕЙ -->
+            <div id="cardResultContainer" style="display: none; margin-top: 16px;">
+                <div class="card card-appear d-inline-block" style="max-width: 250px; margin: 0 auto;">
+                    <img id="resultCardImage" src="" class="card-img-top" alt="" style="aspect-ratio: 3/4; object-fit: cover; object-position: top;">
+                    <div class="card-body">
+                        <h6 id="resultCardTitle" class="card-title"></h6>
+                        <p id="resultCardRarity" class="card-text"></p>
+                        <p class="card-text">
+                            <span class="badge bg-success" id="resultCardReward">
+                                <i class="fas fa-music"></i> +0 нот
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <button id="spinBtn" class="btn btn-primary btn-lg" {% if not can_spin %}disabled{% endif %}>
+                <i class="fas fa-play"></i> Крутить!
+            </button>
+            <div id="timerContainer" style="margin-top: 10px; {% if can_spin %}display: none;{% endif %}">
+                <p class="text-muted">
+                    <i class="fas fa-clock"></i> Доступно через
+                    <span id="timer" data-seconds="{{ seconds_left }}" style="font-family: 'Orbitron', monospace; font-weight: 700; color: #ffd54f;">
+                        --:--:--
+                    </span>
+                </p>
+            </div>
+            <p class="text-muted mt-2" id="statusText">{% if can_spin %}Доступно раз в 24 часа{% else %}Ожидайте...{% endif %}</p>
+        </div>
+    </div>
+</div>
+
+<div id="rouletteData"
+     data-can-spin="{{ can_spin|yesno:'true,false' }}"
+     data-seconds-left="{{ seconds_left }}"
+     data-csrf-token="{{ csrf_token }}"
+     style="display: none;">
+</div>
+
+<style>
+    .roulette-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        background: var(--gradient-card);
+        border-radius: 16px;
+        border: var(--border-glow);
+    }
+
+    .roulette-track-wrapper {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #0d0d24;
+        padding: 15px 0;
+        margin: 20px 0;
+        border: 1px solid rgba(108, 60, 224, 0.3);
+        min-height: 130px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .roulette-slots-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        padding: 0 10px;
+        position: relative;
+        z-index: 1;
+        width: 100%;
+    }
+
+    .roulette-slot {
+        width: 90px;
+        min-width: 90px;
+        height: 100px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-card);
+        border-radius: 8px;
+        border: 2px solid rgba(108, 60, 224, 0.15);
+        flex-shrink: 0;
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        transition: none;
+    }
+
+    .roulette-slot .slot-icon {
+        font-size: 2rem;
+        margin-bottom: 2px;
+    }
+
+    .roulette-slot .slot-label {
+        font-size: 0.55rem;
+        text-align: center;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    /* ИСПРАВЛЕННАЯ ЖЕЛТАЯ РАМКА - ТОЧНОЕ ЦЕНТРИРОВАНИЕ */
+    .roulette-indicator-box {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 94px;
+        height: 104px;
+        border: 3px solid #ffd54f;
+        border-radius: 10px;
+        box-shadow: 0 0 30px rgba(255, 213, 79, 0.3), inset 0 0 30px rgba(255, 213, 79, 0.05);
+        z-index: 5;
+        pointer-events: none;
+        animation: pulseBorder 2s ease-in-out infinite;
+        /* Дополнительные стили для точного центрирования */
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    .roulette-indicator-arrow {
+        position: absolute;
+        top: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 12px solid transparent;
+        border-right: 12px solid transparent;
+        border-top: 16px solid #ffd54f;
+        z-index: 6;
+        filter: drop-shadow(0 0 10px rgba(255, 213, 79, 0.5));
+        pointer-events: none;
+    }
+
+    @keyframes pulseBorder {
+        0%, 100% {
+            box-shadow: 0 0 30px rgba(255, 213, 79, 0.3), inset 0 0 30px rgba(255, 213, 79, 0.05);
+        }
+        50% {
+            box-shadow: 0 0 50px rgba(255, 213, 79, 0.5), inset 0 0 50px rgba(255, 213, 79, 0.1);
+        }
+    }
+
+    .roulette-result {
+        text-align: center;
+        padding: 20px;
+        margin-top: 20px;
+        background: rgba(108, 60, 224, 0.1);
+        border-radius: 12px;
+        border: 1px solid rgba(108, 60, 224, 0.2);
+        animation: resultAppear 0.5s ease-out;
+    }
+
+    @keyframes resultAppear {
+        from { transform: scale(0.5); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+
+    .result-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .result-content h4 {
+        margin: 0;
+        color: var(--text-primary);
+    }
+
+    .card-appear {
+        animation: cardAppear 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        background: var(--gradient-card);
+        border: var(--border-glow);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+    }
+
+    @keyframes cardAppear {
+        from {
+            transform: scale(0.5) rotate(-10deg);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1) rotate(0deg);
+            opacity: 1;
+        }
+    }
+
+    /* ============================================ */
+    /* АДАПТИВНОСТЬ ДЛЯ РАЗНЫХ ЭКРАНОВ */
+    /* ============================================ */
+
+    @media (max-width: 992px) {
+        .roulette-slot {
+            width: 80px;
+            min-width: 80px;
+            height: 90px;
+        }
+        .roulette-slot .slot-icon {
+            font-size: 1.8rem;
+        }
+        .roulette-slot .slot-label {
+            font-size: 0.5rem;
+        }
+        .roulette-indicator-box {
+            width: 84px;
+            height: 94px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .roulette-slot {
+            width: 65px;
+            min-width: 65px;
+            height: 75px;
+        }
+        .roulette-slot .slot-icon {
+            font-size: 1.5rem;
+        }
+        .roulette-slot .slot-label {
+            font-size: 0.45rem;
+        }
+        .roulette-indicator-box {
+            width: 69px;
+            height: 79px;
+        }
+        #cardResultContainer .card {
+            max-width: 200px !important;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .roulette-slot {
+            width: 50px;
+            min-width: 50px;
+            height: 60px;
+        }
+        .roulette-slot .slot-icon {
+            font-size: 1.2rem;
+        }
+        .roulette-slot .slot-label {
+            font-size: 0.4rem;
+        }
+        .roulette-indicator-box {
+            width: 54px;
+            height: 64px;
+            border-width: 2px;
+        }
+        .roulette-indicator-arrow {
+            top: -6px;
+            border-left-width: 8px;
+            border-right-width: 8px;
+            border-top-width: 12px;
+        }
+        #cardResultContainer .card {
+            max-width: 160px !important;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .roulette-slot {
+            width: 42px;
+            min-width: 42px;
+            height: 52px;
+        }
+        .roulette-slot .slot-icon {
+            font-size: 1rem;
+        }
+        .roulette-slot .slot-label {
+            font-size: 0.35rem;
+        }
+        .roulette-indicator-box {
+            width: 46px;
+            height: 56px;
+            border-width: 2px;
+            border-radius: 6px;
+        }
+        .roulette-track-wrapper {
+            padding: 10px 0;
+            min-height: 90px;
+        }
+        .roulette-indicator-arrow {
+            top: -5px;
+            border-left-width: 6px;
+            border-right-width: 6px;
+            border-top-width: 10px;
+        }
+    }
+</style>
+
+<script>
+    var rouletteData = document.getElementById('rouletteData');
+    var canSpin = rouletteData.dataset.canSpin === 'true';
+    var csrfToken = rouletteData.dataset.csrfToken;
+
+    var prizeTypes = [
+        { type: 'notes', value: 5, icon: '🎵', label: '5 нот' },
+        { type: 'notes', value: 10, icon: '🎵', label: '10 нот' },
+        { type: 'notes', value: 20, icon: '🎵', label: '20 нот' },
+        { type: 'notes', value: 50, icon: '🎵', label: '50 нот' },
+        { type: 'attempts', value: 1, icon: '🎟️', label: '1 попытка' },
+        { type: 'attempts', value: 2, icon: '🎟️', label: '2 попытки' },
+        { type: 'attempts', value: 3, icon: '🎟️', label: '3 попытки' },
+        { type: 'attempts', value: 5, icon: '🎟️', label: '5 попыток' },
+        { type: 'attempts', value: 10, icon: '🎟️', label: '10 попыток' },
+        { type: 'card_any', icon: '🃏', label: 'Случайная карта' },
+        { type: 'card_song', icon: '💿', label: 'Песня с альбома' },
+        { type: 'card_single', icon: '📀', label: 'Сингл' },
+        { type: 'card_album', icon: '💽', label: 'Альбом' },
+    ];
+
+    var isSpinning = false;
+    var canSpinLocal = canSpin;
+    var slotElements = [];
+
+    function renderSlots() {
+        var container = document.getElementById('slotsContainer');
+        container.innerHTML = '';
+        slotElements = [];
+
+        for (var i = 0; i < 7; i++) {
+            var prize = prizeTypes[Math.floor(Math.random() * prizeTypes.length)];
+            var div = document.createElement('div');
+            div.className = 'roulette-slot';
+            div.innerHTML = `
+                <span class="slot-icon">${prize.icon}</span>
+                <span class="slot-label">${prize.label}</span>
+            `;
+            div.dataset.type = prize.type;
+            div.dataset.value = prize.value || 0;
+            div.dataset.index = i;
+            container.appendChild(div);
+            slotElements.push(div);
+        }
+    }
+
+    function updateSlots(newPrize) {
+        var container = document.getElementById('slotsContainer');
+
+        slotElements.shift();
+        container.removeChild(container.firstChild);
+
+        var div = document.createElement('div');
+        div.className = 'roulette-slot';
+        div.innerHTML = `
+            <span class="slot-icon">${newPrize.icon}</span>
+            <span class="slot-label">${newPrize.label}</span>
+        `;
+        div.dataset.type = newPrize.type;
+        div.dataset.value = newPrize.value || 0;
+        container.appendChild(div);
+        slotElements.push(div);
+    }
+
+    function getCenterSlot() {
+        var container = document.getElementById('slotsContainer');
+        var slots = container.querySelectorAll('.roulette-slot');
+
+        var containerRect = container.getBoundingClientRect();
+        var centerX = containerRect.left + containerRect.width / 2;
+
+        var closestSlot = null;
+        var closestDistance = Infinity;
+
+        slots.forEach(function(slot) {
+            var rect = slot.getBoundingClientRect();
+            var slotCenterX = rect.left + rect.width / 2;
+            var distance = Math.abs(slotCenterX - centerX);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestSlot = slot;
+            }
+        });
+
+        return closestSlot;
+    }
+
+    function showCardResult(cardData) {
+        var container = document.getElementById('cardResultContainer');
+        var img = document.getElementById('resultCardImage');
+        var title = document.getElementById('resultCardTitle');
+        var rarity = document.getElementById('resultCardRarity');
+        var reward = document.getElementById('resultCardReward');
+
+        img.src = cardData.image_url;
+        img.alt = cardData.description;
+        title.textContent = cardData.description;
+        rarity.textContent = cardData.rarity_emoji + ' ' + cardData.rarity;
+        reward.innerHTML = '<i class="fas fa-music"></i> +' + cardData.rarity_reward + ' нот';
+
+        container.style.display = 'block';
+        // Перезапускаем анимацию
+        var card = container.querySelector('.card');
+        card.style.animation = 'none';
+        setTimeout(function() {
+            card.style.animation = 'cardAppear 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        }, 10);
+    }
+
+    function spinRoulette() {
+        if (isSpinning || !canSpinLocal) return;
+        isSpinning = true;
+
+        var btn = document.getElementById('spinBtn');
+        var resultDiv = document.getElementById('rouletteResult');
+        var cardContainer = document.getElementById('cardResultContainer');
+        var timerContainer = document.getElementById('timerContainer');
+        var statusText = document.getElementById('statusText');
+
+        btn.disabled = true;
+        resultDiv.style.display = 'none';
+        cardContainer.style.display = 'none';
+        document.getElementById('resultMessage').textContent = '';
+        document.getElementById('resultIcon').textContent = '';
+
+        var spins = 10 + Math.floor(Math.random() * 10);
+        var delay = 80;
+        var currentSpin = 0;
+
+        function doSpin() {
+            if (currentSpin < spins) {
+                var randomPrize = prizeTypes[Math.floor(Math.random() * prizeTypes.length)];
+                updateSlots(randomPrize);
+                currentSpin++;
+
+                var progress = currentSpin / spins;
+                var currentDelay = delay + (progress * progress * 200);
+                setTimeout(doSpin, currentDelay);
+            } else {
+                var lastPrize = prizeTypes[Math.floor(Math.random() * prizeTypes.length)];
+                updateSlots(lastPrize);
+
+                setTimeout(function() {
+                    var centerSlot = getCenterSlot();
+
+                    if (centerSlot) {
+                        var icon = centerSlot.querySelector('.slot-icon').textContent;
+                        var label = centerSlot.querySelector('.slot-label').textContent;
+                        var type = centerSlot.dataset.type;
+                        var value = parseInt(centerSlot.dataset.value) || 0;
+
+                        document.getElementById('resultIcon').textContent = icon;
+
+                        var message = '';
+                        if (type === 'notes') {
+                            message = 'Вы выиграли ' + value + ' нот!';
+                        } else if (type === 'attempts') {
+                            message = 'Вы выиграли ' + value + ' дополнительных попыток!';
+                        } else if (type === 'card_song') {
+                            message = 'Вы выиграли случайную карту с альбома!';
+                        } else if (type === 'card_single') {
+                            message = 'Вы выиграли случайный сингл!';
+                        } else if (type === 'card_album') {
+                            message = 'Вы выиграли случайный альбом!';
+                        } else if (type === 'card_any') {
+                            message = 'Вы выиграли случайную карту!';
+                        }
+                        document.getElementById('resultMessage').textContent = message;
+                        resultDiv.style.display = 'block';
+
+                        sendResult(type, value);
+                    }
+
+                    canSpinLocal = false;
+                    btn.disabled = true;
+                    timerContainer.style.display = 'block';
+                    statusText.textContent = 'Ожидайте 24 часа...';
+                    isSpinning = false;
+                }, 300);
+            }
+        }
+
+        doSpin();
+    }
+
+    function sendResult(type, value) {
+        var formData = new FormData();
+        formData.append('prize_type', type);
+        formData.append('prize_value', value);
+
+        fetch('/roulette/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: formData
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                var balanceElement = document.querySelector('.balance-amount');
+                if (balanceElement && data.new_balance !== undefined) {
+                    balanceElement.textContent = data.new_balance;
+                }
+                var attemptsElement = document.querySelector('.attempts-amount');
+                if (attemptsElement && data.new_attempts !== undefined) {
+                    attemptsElement.textContent = data.new_attempts;
+                }
+                if (data.seconds_left) {
+                    startTimer(data.seconds_left);
+                }
+                if (data.card_data) {
+                    showCardResult(data.card_data);
+                }
+            } else {
+                document.getElementById('resultMessage').textContent = 'Ошибка: ' + data.message;
+            }
+        })
+        .catch(function(error) {
+            document.getElementById('resultMessage').textContent = 'Ошибка при отправке';
+        });
+    }
+
+    function startTimer(seconds) {
+        var timerElement = document.getElementById('timer');
+        var timerContainer = document.getElementById('timerContainer');
+        var statusText = document.getElementById('statusText');
+
+        timerContainer.style.display = 'block';
+        statusText.textContent = 'Ожидайте 24 часа...';
+
+        var remaining = seconds;
+
+        function updateTimer() {
+            if (remaining > 0) {
+                remaining--;
+                var hours = Math.floor(remaining / 3600);
+                var minutes = Math.floor((remaining % 3600) / 60);
+                var secs = remaining % 60;
+                timerElement.textContent = String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+                setTimeout(updateTimer, 1000);
+            } else {
+                location.reload();
+            }
+        }
+        updateTimer();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        renderSlots();
+        document.getElementById('spinBtn').addEventListener('click', spinRoulette);
+    });
+
+    // Таймер
+    (function() {
+        var timerElement = document.getElementById('timer');
+        var timerContainer = document.getElementById('timerContainer');
+
+        if (timerElement && timerContainer && !canSpinLocal) {
+            var seconds = parseInt(timerElement.dataset.seconds) || 0;
+
+            function formatTime(seconds) {
+                var hours = Math.floor(seconds / 3600);
+                var minutes = Math.floor((seconds % 3600) / 60);
+                var secs = seconds % 60;
+                return String(hours).padStart(2, '0') + ':' +
+                       String(minutes).padStart(2, '0') + ':' +
+                       String(secs).padStart(2, '0');
+            }
+
+            function updateTimer() {
+                if (seconds > 0) {
+                    timerElement.textContent = formatTime(seconds);
+                    seconds--;
+                    setTimeout(updateTimer, 1000);
+                } else {
+                    location.reload();
+                }
+            }
+
+            if (seconds > 0) {
+                timerElement.textContent = formatTime(seconds);
+                setTimeout(updateTimer, 1000);
+            } else {
+                location.reload();
+            }
+        }
+    })();
+</script>
+{% endblock %}

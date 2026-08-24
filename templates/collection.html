@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Моя коллекция{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📚 Моя коллекция</h2>
+        <span class="badge bg-primary fs-6">
+            <i class="fas fa-copy"></i> Всего карт: {{ user_cards|length }}
+        </span>
+    </div>
+    
+    <!-- Поиск и фильтры -->
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Поиск по артисту или названию..." 
+                       value="{{ search_query }}">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="rarity" class="form-select">
+                <option value="">Все редкости</option>
+                {% for rarity in rarities %}
+                    <option value="{{ rarity.name }}" {% if rarity_filter == rarity.name %}selected{% endif %}>
+                        {{ rarity.emoji }} {{ rarity.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="fas fa-filter"></i> Применить
+            </button>
+        </div>
+        <div class="col-md-2">
+            <a href="{% url 'collection' %}" class="btn btn-outline-secondary w-100">
+                <i class="fas fa-undo"></i> Сбросить
+            </a>
+        </div>
+    </form>
+    
+    <!-- Результаты -->
+    {% if user_cards %}
+        <div class="row">
+            {% for user_card in user_cards %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card collection-card">
+                        {% if user_card.card.card_image %}
+                            <img src="{{ user_card.card.card_image.url }}" 
+                                 class="card-img-top"
+                                 alt="{{ user_card.card.get_description }}">
+                        {% endif %}
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="card-title" title="{{ user_card.card.get_description }}">
+                                {{ user_card.card.get_description }}
+                            </h6>
+                            <div class="d-flex justify-content-between align-items-center mt-auto">
+                                <span class="badge bg-secondary">
+                                    {{ user_card.card.rarity.emoji }} {{ user_card.card.rarity.name }}
+                                </span>
+                                <span class="badge bg-info">
+                                    <i class="fas fa-copy"></i> x{{ user_card.quantity }}
+                                </span>
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                Получена: {{ user_card.obtained_at|date:"d.m.Y" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info text-center py-5">
+            <i class="fas fa-info-circle fa-3x mb-3 d-block"></i>
+            <h4>У вас пока нет карточек</h4>
+            <p class="mb-3">Начните собирать свою коллекцию прямо сейчас!</p>
+            <a href="{% url 'get_card' %}" class="btn btn-success btn-lg">
+                <i class="fas fa-plus-circle"></i> Получить первую карту
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
